@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Solsystemet</title>
+<meta name="description" content="Solsystemet i 3D: se hvor planetene står på en valgt dato, følg dem gjennom året og fly fritt mellom dem.">
+<meta name="theme-color" content="#04060a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/ikon-192.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="c" aria-label="Solsystemet i 3D"></canvas>
+<div id="merker" aria-hidden="true"></div>
+
+<header id="topp">
+  <div class="merke"><h1>Solsystemet</h1><span class="ver">v0.1.0</span><button class="infoknapp" id="infoknapp" aria-label="Om appen og hjelp">i</button></div>
+  <div class="brytere">
+    <div class="seg" role="group" aria-label="Skala"><button data-skala="0" aria-pressed="true">Oversikt</button><button data-skala="1" aria-pressed="false">Ekte skala</button></div>
+    <div class="seg" role="group" aria-label="Styring"><button data-modus="bane" aria-pressed="true">Utforsk</button><button data-modus="fly" aria-pressed="false">Fly fritt</button></div>
+  </div>
+  <section id="kort" class="flate" hidden aria-live="polite">
+    <button id="kortTopp" aria-expanded="true"><i class="prikk"></i><b id="kNavn"></b><span id="kUnder"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+    <dl id="kVerdier"></dl>
+  </section>
+</header>
+
+<div id="flyhud" hidden>
+  <div id="stikke" aria-label="Styrespak"><i></i></div>
+  <div id="lesning" class="flate"><dl><div><dt>Fart</dt><dd id="fFart"></dd></div><div><dt>Nærmest</dt><dd id="fNær"></dd></div></dl></div>
+  <label id="gassboks"><span>Fart</span><input id="gass" type="range" min="0" max="100" value="45" aria-label="Fart"></label>
+</div>
+
+<footer id="bunn">
+  <nav id="planeter" aria-label="Velg klode"></nav>
+  <section class="flate" id="tid">
+    <div class="datorad"><button id="aarNed" aria-label="Forrige år">‹</button><output id="dato"></output><button id="aarOpp" aria-label="Neste år">›</button></div>
+    <div class="aar"><div id="hak" aria-hidden="true"></div><input id="dag" type="range" min="0" max="364" step="any" aria-label="Dag i året"><div id="mnd" aria-hidden="true"></div></div>
+    <div class="spill">
+      <button id="naa">Nå</button>
+      <button id="tregere" aria-label="Saktere">−</button>
+      <button id="spill" aria-label="Spill av"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="spillikon" d="M7 4l13 8-13 8z"/></svg><span id="takt"></span></button>
+      <button id="raskere" aria-label="Raskere">+</button>
+      <button id="hendknapp" aria-label="Hendelser i året">Hendelser</button>
+    </div>
+  </section>
+</footer>
+
+<div class="vindu" id="hendelser" hidden><div class="boks" role="dialog" aria-modal="true" aria-labelledby="hTittel">
+  <div class="vtopp"><h2 id="hTittel"></h2><button data-lukk aria-label="Lukk">✕</button></div>
+  <p>Trykk på en hendelse for å se hvordan planetene står da.</p><ol id="hListe"></ol></div></div>
+
+<div class="vindu" id="info" hidden><div class="boks" role="dialog" aria-modal="true" aria-labelledby="iTittel">
+  <div class="vtopp"><h2 id="iTittel">Om Solsystemet</h2><button data-lukk aria-label="Lukk">✕</button></div>
+  <h3>Slik bruker du appen</h3>
+  <ul>
+    <li><b>Se deg rundt:</b> dra for å rotere, knip eller bruk musehjulet for å zoome. Trykk på en klode, eller bruk knappene nederst, for å fly dit. «Alle» viser hele solsystemet.</li>
+    <li><b>Gjennom året:</b> dra årsslideren, eller trykk på avspilling. − og + endrer hvor fort tida går. Strekene over slideren er hendelser, og «Hendelser» viser lista.</li>
+    <li><b>Oversikt og ekte skala:</b> Oversikt viser riktig retning til alle klodene, men avstandene er klemt sammen og klodene er forstørret. I ekte skala er alle størrelser og avstander riktige i forhold til hverandre. Da er planetene så små at du må fly tett på for å se dem.</li>
+    <li><b>Fly fritt:</b> spaken til venstre flytter deg, og dra ellers på skjermen for å se deg rundt. Glideren til høyre er fart. Farten følger avstanden til nærmeste klode, så den synker når du kommer nær.</li>
+    <li><b>Tastatur:</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> flyr, <kbd>E</kbd> og <kbd>Q</kbd> går opp og ned, musehjulet endrer farten. <kbd>Mellomrom</kbd> starter og stopper tida.</li>
+  </ul>
+  <h3>Beregninger</h3>
+  <p>Posisjonene regnes ut på enheten med Astronomy Engine og er kontrollert mot NASA JPL DE421 for fem datoer mellom 1950 og 2045. Avviket var under 1 bueminutt sett fra Sola. Appen dekker årene 1900 til 2100.</p>
+  <p>Akser og rotasjon følger IAU-modellen i samme bibliotek. Når tida går så fort at rotasjonen ville flimret, holdes den stille. Raske måner skjules av samme grunn. Skyene på Jorda og detaljene i Saturns ringer er tegnet, ikke målt. Den røde flekken på Jupiter driver, så plasseringen er ikke riktig for datoen.</p>
+  <p>Lystid er hvor lenge lyset bruker mellom kloden og Jorda. Døgn er tida fra soloppgang til soloppgang.</p>
+  <h3>Kilder</h3>
+  <ul>
+    <li>Astronomy Engine (Don Cross) og Three.js, MIT-lisens. Skrift: B612, OFL.</li>
+    <li>Diameter, omløp, døgn og temperatur: NASA Planetary Fact Sheet.</li>
+    <li>Jorda: NASA Blue Marble og nattlys. Mars: Courtesy NASA/JPL-Caltech.</li>
+    <li>Merkur, Venus, Uranus, Io, Europa og Ganymedes: Oleg Pluton (Helleformer), via Stellarium, CC BY 4.0.</li>
+    <li>Jupiter og Saturn: Askaniy Anpilogov, NASA/JPL-Caltech og Björn Jónsson m.fl., via Celestia, CC BY 3.0. Neptun: ItzImcool og NASA/JPL, via Celestia, CC BY 4.0.</li>
+    <li>Månen: Ruslan Kabatsayev, fra LROC WAC, via Stellarium, CC BY-SA 4.0. Kallisto: John van Vliet og RVS, via Stellarium, CC BY-SA.</li>
+    <li>Stjerner: XHIP-katalogen via d3-celestial, BSD-3.</li>
+  </ul>
+  <p>Bildene er skalert ned og komprimert. Fullstendig liste ligger i <a href="https://github.com/kilemann/Solsystemet/blob/main/KILDER.md">KILDER.md</a>.</p>
+  <h3>Versjoner</h3>
+  <div class="vlog">
+    <b>v0.1.0</b><span>Første versjon: planetene på valgt dato, årsslider, avspilling, hendelser, oversikt og ekte skala, og fri flyging.</span>
+  </div>
+</div></div>
+
+<noscript>Appen trenger JavaScript.</noscript>
+<div id="feil" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

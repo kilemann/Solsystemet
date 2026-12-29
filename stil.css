@@ -1,0 +1,95 @@
+/* Layout: 3D i hele flata. Navn og brytere øverst, klodevalg og tid nederst, begge i symmetriske kolonner. */
+@font-face{font-family:B612;src:url(fonts/b612-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:B612;src:url(fonts/b612-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--bunn:#04060a;--flate:rgba(13,18,25,.84);--kant:#2a3542;--blekk:#e4eaf0;--dempet:#93a1b0;--sol:#ffb84d;--solmork:#3a2a12;
+  color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bunn);color:var(--blekk);font:14px/1.45 B612,system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--sol);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#c:active{cursor:grabbing}
+.flate{background:var(--flate);border:1px solid var(--kant);border-radius:10px;backdrop-filter:blur(8px)}
+
+#merker{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.lab{position:absolute;left:0;top:0;font-size:12px;white-space:nowrap;text-shadow:0 0 4px #000,0 0 2px #000;will-change:transform}
+.lab i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--f)}
+.lab span{position:absolute;left:0;transform:translateX(-50%)}
+.lab.valgt span{color:var(--sol)}
+.lab.mnd{font-size:10.5px;color:var(--dempet)} .lab.mnd i{width:3px;height:3px;left:-1.5px;top:-1.5px;background:#7fa8cf}
+
+#topp,#bunn{position:fixed;left:0;right:0;z-index:5;pointer-events:none;display:grid;gap:8px;
+  padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+#topp>*,#bunn>*{pointer-events:auto}
+#topp{top:0;padding-top:max(10px,env(safe-area-inset-top))}
+#bunn{bottom:0;padding-bottom:max(10px,env(safe-area-inset-bottom));justify-items:center}
+.merke{display:flex;align-items:center;gap:8px;justify-self:start}
+h1{margin:0;font-size:20px;line-height:1.1;letter-spacing:-.01em}
+.ver{font:11px B612,system-ui,sans-serif;color:var(--dempet)}
+.infoknapp{width:32px;height:32px;border:1.5px solid var(--kant);border-radius:50%;background:var(--flate);font-weight:700;color:var(--dempet)}
+.brytere{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--flate);border:1px solid var(--kant);border-radius:10px;padding:3px}
+.seg button{height:34px;border-radius:7px;font-size:12.5px;color:var(--dempet);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--solmork);color:var(--sol)}
+
+#kort{overflow:hidden}
+#kortTopp{width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;text-align:left}
+#kortTopp b{font-size:16px} #kortTopp span{color:var(--dempet);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kortTopp svg{width:16px;height:16px;fill:none;stroke:var(--dempet);stroke-width:2}
+#kortTopp[aria-expanded=false] svg{transform:rotate(180deg)} #kortTopp[aria-expanded=false]+dl{display:none}
+.prikk{width:10px;height:10px;border-radius:50%;background:var(--f,#fff);flex:none}
+dl{margin:0} dt{color:var(--dempet);font-size:11px} dd{margin:0;font-variant-numeric:tabular-nums;font:13px/1.35 B612,system-ui,sans-serif;white-space:nowrap}
+#kVerdier{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;padding:0 12px 10px}
+
+#planeter{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%;max-width:760px}
+#planeter button{height:34px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;background:var(--flate);border:1px solid var(--kant);border-radius:8px}
+#planeter button[aria-pressed=true]{border-color:var(--sol);color:var(--sol)}
+#planeter .prikk{width:8px;height:8px}
+#planeter .alle{background:none;border:1.5px solid var(--dempet)}
+#tid{width:100%;max-width:760px;padding:6px 12px 10px}
+.datorad{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+.datorad button{height:38px;font-size:24px;color:var(--dempet)} #takt,#dato{white-space:nowrap} #dato{font:15px B612,system-ui,sans-serif}
+.aar{position:relative}
+#dag{width:100%;height:26px;margin:0;display:block;accent-color:var(--sol);touch-action:pan-y}
+#hak{position:relative;height:7px;margin:0 8px} #hak i{position:absolute;bottom:0;width:2px;height:7px;margin-left:-1px;background:#5aa9f0;border-radius:1px}
+#hak i.form{background:#e0714a} #hak i.sesong{background:var(--sol)} #hak i.bane{background:#93a1b0}
+#mnd{position:relative;height:16px;margin:0 8px;font-size:10.5px;color:var(--dempet)} #mnd span{position:absolute;transform:translateX(-50%)}
+.spill{display:grid;grid-template-columns:1.2fr .7fr 1.5fr .7fr 1.2fr;gap:6px;margin-top:6px}
+.spill button{height:42px;border:1px solid var(--kant);border-radius:8px;font-size:12.5px;background:rgba(255,255,255,.03)}
+#tregere,#raskere{font-size:20px} #naa.på{color:var(--sol);border-color:var(--sol)}
+#spill{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--solmork);color:var(--sol);border-color:#6b4c1c}
+#spill svg{width:18px;height:18px;fill:currentColor;flex:none} button:disabled{opacity:.35}
+
+#flyhud{position:fixed;inset:0;z-index:4;pointer-events:none}
+#stikke{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:calc(var(--nede,130px) + 18px);width:128px;height:128px;border-radius:50%;border:1.5px solid var(--kant);background:var(--flate);pointer-events:auto;touch-action:none}
+#stikke i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--solmork);border:1.5px solid var(--sol)}
+#gassboks{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(var(--nede,130px) + 18px);display:grid;justify-items:center;gap:6px;pointer-events:auto;font-size:11px;color:var(--dempet)}
+#gass{writing-mode:vertical-lr;direction:rtl;width:44px;height:150px;margin:0;accent-color:var(--sol);touch-action:none}
+#lesning{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--oppe,100px) + 8px);padding:7px 14px;width:min(330px,calc(100% - 20px))}
+#lesning dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+body.fly #planeter,body.fly .datorad button,body.fly .aar{display:none} body.fly .datorad{grid-template-columns:1fr}
+
+.vindu{position:fixed;inset:0;z-index:20;background:rgba(2,4,8,.6);display:grid;place-items:center;padding:14px}
+.boks{width:min(620px,100%);max-height:86dvh;overflow:auto;background:#0f151d;border:1px solid var(--kant);border-radius:12px;padding:16px 18px;overscroll-behavior:contain}
+.vtopp{display:flex;justify-content:space-between;align-items:center} .vtopp button{width:40px;height:40px;font-size:17px}
+h2{margin:0;font-size:19px} h3{font-size:14px;margin:18px 0 4px;color:var(--sol)} .boks p{margin:6px 0;color:#c3ced8} .boks ul{margin:4px 0;padding-left:18px;color:#c3ced8} .boks li{margin:5px 0} .boks li b{color:var(--blekk)}
+.boks a{color:var(--sol)} kbd{font:12px B612,system-ui,sans-serif;border:1px solid var(--kant);border-radius:4px;padding:0 5px}
+.vlog{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;color:#c3ced8}
+#hListe{list-style:none;margin:8px 0 0;padding:0!important} #hListe li{margin:0;border-top:1px solid var(--kant)}
+#hListe button{width:100%;display:grid;grid-template-columns:62px 1fr;gap:10px;text-align:left;padding:11px 4px} #hListe time{white-space:nowrap;font:13px/1.5 B612,system-ui,sans-serif;color:var(--dempet)}
+#hListe button:hover{background:var(--solmork)} #hListe .neste time{color:var(--sol)}
+#feil{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:var(--bunn);z-index:30}
+#feil[hidden]{display:none}
+
+@media (min-width:760px){
+  #topp{grid-template-columns:1fr auto;align-items:start} .brytere{gap:10px} .seg{min-width:210px}
+  #kort{grid-column:1;width:290px} #kVerdier{grid-template-columns:1fr;gap:5px} #kVerdier div{display:flex;justify-content:space-between;align-items:baseline} dt{font-size:12px}
+  #planeter{grid-template-columns:repeat(10,1fr)}
+}
+/* Telefon på tvers */
+@media (max-height:500px){
+  #topp{grid-template-columns:1fr auto;align-items:start} .seg{min-width:190px} #kort{width:290px} #kVerdier{grid-template-columns:1fr 1fr 1fr} #kVerdier div{display:block}
+  #planeter{grid-template-columns:repeat(10,1fr);max-width:none} #tid{max-width:none;display:grid;grid-template-columns:320px 1fr;gap:0 12px;padding-block:4px} .aar{grid-row:span 2;grid-column:2;grid-row:1/3;align-self:center} .spill{margin:0} .spill button{height:32px;font-size:11px} .datorad button{height:28px}
+  #stikke{width:104px;height:104px} #gass{height:104px}
+}

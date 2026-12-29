@@ -1,0 +1,300 @@
+import { KROPPER, PAA_ID, PLANETER, AU_KM, LYS_KM_S } from "./data.js";
+import { posisjoner, bane, akser, fakta, hendelser, MIN_AAR, MAKS_AAR } from "./astro.js";
+import { radius, avstandLov, plasser, ENHET } from "./skala.js";
+import { lagKamera, retning } from "./kamera.js";
+import { lagScene } from "./scene.js";
+
+const $ = id => document.getElementById(id), DAG = 86400000;
+const huske = { les: k => { try { return localStorage.getItem("solsystemet." + k); } catch { return null; } }, lagre: (k, v) => { try { localStorage.setItem("solsystemet." + k, v); } catch { /* uten lagring */ } } };
+const tall = (x, d = 0) => x.toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
+const klem = (x, a, b) => Math.min(b, Math.max(a, x));
+
+/* ---------- Tilstand ---------- */
+const TAKT = [["1 time/s", 3600], ["1 døgn/s", 86400], ["1 uke/s", 604800], ["1 måned/s", 2629800], ["1 år/s", 31557600]];
+let ms = Date.now(), live = true, spiller = false, takt = 2;
+let s = 0, sMål = 0, valgt = null, alle = true, tegnPåNytt = true;
+let B = innerWidth, H = innerHeight, oppe = 0, nede = 0;
+const verden = {}, aksene = {}, skjult = {};
+let pos, scene;
+const kam = lagKamera();
+try { scene = lagScene($("c"), () => { tegnPåNytt = true; }); }
+catch (e) { $("feil").textContent = "Solsystemet trenger WebGL for å tegne i 3D. Slå på maskinvareakselerasjon i nettleseren, eller prøv en annen nettleser."; $("feil").hidden = false; throw e; }
+
+const grenseMs = [new Date(MIN_AAR, 0, 1).getTime(), new Date(MAKS_AAR + 1, 0, 1).getTime() - 1000];
+const settTid = (t, erLive = false) => { ms = klem(t, ...grenseMs); live = erLive; tegnPåNytt = true; };
+
+/* ---------- Verden ---------- */
+const banetid = {};
+function oppdaterVerden(dtDag) {
+  pos = posisjoner(ms);
+  for (const k of KROPPER) {
+    const w = verden[k.id] || (verden[k.id] = {}), p = plasser(pos[k.id], avstandLov(k, s));
+    w.r = radius(k, s); w.p = k.mor ? p.map((c, i) => c + verden[k.mor].p[i]) : p;
+    w.skjul = !!k.mor && dtDag / k.omlop > .12;                      // ville bare flimret
+    if (k.jm) { const L = Math.hypot(...pos[k.id]); aksene[k.id] = { nord: aksene.jupiter.nord, null: pos[k.id].map(c => -c / L) }; }
+    else if (!aksene[k.id] || dtDag / k.dogn < .08) aksene[k.id] = akser(k, ms);
+  }
+  for (const k of KROPPER) {
+    if (!k.omlop) continue;
+    const P = k.omlop * DAG, gyldig = k.mor ? (k.jm ? 40 * DAG : P / 4) : Math.max(P / 3, 20 * 365 * DAG);
+    if (k.mor && w_px(k.mor) < 5 && banetid[k.id]) continue;
+    if (banetid[k.id] === undefined || Math.abs(ms - banetid[k.id]) > gyldig) { scene.settBane(k.id, bane(k, ms, k.mor ? 160 : 1024)); banetid[k.id] = ms; }
+  }
+}
+const w_px = id => verden[id].d ? verden[id].r / verden[id].d * H * 1.2 : 0;
+const trapp = (a, b, x) => { const t = klem((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function oppdaterBaner() {
+  for (const k of KROPPER) {
+    const b = scene.baner[k.id]; if (!b) continue;
+    const l = avstandLov(k, s), w = verden[k.id];
+    b.u.uA.value = l.A; b.u.uQ.value = l.q; b.u.uMidt.value.set(...(k.mor ? verden[k.mor].p : [0, 0, 0]));
+    b.u.uFase.value = (ms - banetid[k.id]) / (k.omlop * DAG) + .5;
+    const d = Math.hypot(...w.p.map((c, i) => c - kam.pos[i])) / w.r;
+    let a = .62 * (1 - s + s * trapp(10, 80, d));
+    if (k.mor) a = w.skjul ? 0 : .42 * trapp(5, 14, w_px(k.mor));
+    b.u.uAlfa.value = a; b.l.visible = a > .01;
+  }
+}
+
+/* ---------- Kamera ---------- */
+const TAN = Math.tan(Math.PI / 8);
+const synsfelt = () => TAN * Math.min(B / H, Math.max(.25, (H - oppe - nede) / H)) * .84;
+const systemAvst = (au, skala = s) => ENHET * Math.pow(au, .5 + .5 * skala) / synsfelt();
+const hjem = au => ({ avst: systemAvst(au || 30.3), yaw: .45, pitch: -.82 });
+const grenser = () => ({ min: verden[kam.mål].r * 1.25, maks: systemAvst(30.3) * 3 });
+
+function velg(id, valg = {}) {
+  if (kam.modus === "fly") settModus("bane", false);
+  alle = id === "alle"; valgt = alle ? null : id;
+  const mål = alle ? "sola" : id;
+  let til;
+  if (alle) til = hjem(valg.au);
+  else {
+    const k = PAA_ID[id], w = verden[id], bredde = k.ring ? 2.27 : 1;
+    let yaw = kam.yaw;
+    if (id !== "sola") { const p = w.p; yaw = Math.atan2(-p[0], -p[2]) + .75; }   // litt på siden av Sola, så dagsiden vises
+    til = { avst: w.r * bredde * 1.75 / synsfelt(), yaw, pitch: k.ring ? -.38 : -.16 };
+  }
+  kam.reisTil(mål, verden, til); tegnKort(); tegnValg(); layout(); tegnPåNytt = true;
+}
+
+function settSkala(ny) {
+  if (ny === sMål) return;
+  kam.fullfør(); sMål = ny; huske.lagre("skala", ny);
+  document.querySelectorAll("[data-skala]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.skala === ny)));
+}
+/* Bevarer utsnittet mens skalaen glir: nær en klode holdes avstanden i kloderadier, ellers holdes det synlige området */
+function glidSkala(dt) {
+  if (s === sMål) return;
+  const før = s, q0 = .5 + .5 * før, r0 = Object.fromEntries(KROPPER.map(k => [k.id, verden[k.id].r])), p0 = verden[kam.anker].p.slice();
+  s = sMål > s ? Math.min(sMål, s + dt / 1.8) : Math.max(sMål, s - dt / 1.8);
+  oppdaterVerden(0);
+  const q1 = .5 + .5 * s, f = synsfelt();
+  if (kam.modus === "bane") {
+    if (kam.mål === "sola" && kam.avst > r0.sola * 6) kam.avst = ENHET * Math.pow(kam.avst * f / ENHET, q1 / q0) / f;
+    else kam.avst *= verden[kam.mål].r / r0[kam.mål];
+  } else {
+    const a = kam.anker;
+    if (a === "sola") { const L = Math.hypot(...kam.pos), N = ENHET * Math.pow(L / ENHET, q1 / q0); kam.pos = kam.pos.map(c => c * N / L); }
+    else { const g = verden[a].r / r0[a]; kam.pos = kam.pos.map((c, i) => verden[a].p[i] + (c - p0[i]) * g); }
+    kam.festAnker(verden);
+  }
+  tegnPåNytt = true;
+}
+function settModus(m, flytt = true) {
+  if (m === kam.modus) return;
+  if (m === "fly") { kam.fullfør(); kam.tilFly(verden); }
+  else { kam.modus = "bane"; kam.styr = [0, 0]; kam.opp = 0; }
+  document.body.classList.toggle("fly", m === "fly"); $("flyhud").hidden = m !== "fly";
+  document.querySelectorAll("[data-modus]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modus === m)));
+  if (m === "fly") { alle = false; valgt = null; tegnKort(); tegnValg(); }
+  layout();
+  if (m === "bane" && flytt) velg(kam.anker === "sola" ? "alle" : kam.anker);
+  tegnPåNytt = true;
+}
+
+/* ---------- Merkelapper ---------- */
+const lab = {}, mndLab = [];
+const nyLab = (tekst, farge, kl = "") => { const e = document.createElement("div"); e.className = "lab " + kl; e.style.setProperty("--f", farge); e.innerHTML = "<i></i><span></span>"; e.lastChild.textContent = tekst; $("merker").append(e); return e; };
+for (const k of KROPPER) lab[k.id] = nyLab(k.navn, k.tegn);
+const MND = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
+for (const m of MND) mndLab.push(nyLab(m, "#7fa8cf", "mnd"));
+let mndPos = [], mndAar = null;
+
+function skygget(p, id) {                                              // står en annen klode foran?
+  const d = p.map((c, i) => c - kam.pos[i]), L = Math.hypot(...d);
+  for (const o in verden) { if (o === id || verden[o].skjul) continue; const w = verden[o], e = w.p.map((c, i) => c - kam.pos[i]), t = (e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / L;
+    if (t > 0 && t < L && Math.hypot(...e.map((c, i) => c - d[i] / L * t)) < w.r) return true; }
+  return false;
+}
+function tegnLapper() {
+  const tatt = [], rekke = [...KROPPER].sort((a, b) => (b.id === kam.mål) - (a.id === kam.mål) || !!a.mor - !!b.mor);
+  const ledig = (x, y, b) => { if (tatt.some(r => Math.abs(r[0] - x) < (r[2] + b) / 2 && Math.abs(r[1] - y) < 14)) return false; tatt.push([x, y, b]); return true; };
+  for (const k of rekke) {
+    const e = lab[k.id], w = verden[k.id], q = scene.skjerm(w, kam);
+    const vis = q && !w.skjul && (!k.mor || w_px(k.mor) > 9) && q.r < H * .33 && !skygget(w.p, k.id) && q.x > -50 && q.x < B + 50;
+    e.hidden = !vis; if (!vis) continue;
+    e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+    const y = q.r + 5; e.lastChild.style.top = y.toFixed(0) + "px"; e.lastChild.hidden = !ledig(q.x, q.y + y, k.navn.length * 7.4 + 4);
+    e.firstChild.hidden = q.r > 3.5; e.classList.toggle("valgt", k.id === valgt);
+  }
+  const aar = new Date(ms).getFullYear(), sp = scene.skjerm(verden.sola, kam), px = sp ? sp.r / verden.sola.r * ENHET : 0;
+  if (aar !== mndAar) { mndAar = aar; mndPos = MND.map((_, i) => posisjoner(new Date(aar, i, 1, 12).getTime()).jorda); }
+  const vis = px > 95 && px < 3000, l = avstandLov(PAA_ID.jorda, s);
+  mndLab.forEach((e, i) => {
+    const p = vis && plasser(mndPos[i], l), q = p && scene.skjerm({ p, r: 0 }, kam);
+    e.hidden = !q || skygget(p, null); if (e.hidden) return;
+    e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; e.lastChild.style.top = "4px"; e.lastChild.hidden = !ledig(q.x, q.y + 4, 26);
+  });
+}
+
+/* ---------- Informasjonskort ---------- */
+const avstTekst = au => au < .02 ? tall(au * AU_KM) + " km" : tall(au, au < 10 ? 3 : 2) + " AU";
+const tidTekst = min => min < 1 ? tall(min * 60, 1) + " s" : min < 60 ? tall(min, 1) + " min" : `${Math.floor(min / 60)} t ${tall(Math.floor(min % 60))} min`;
+const døgnTekst = d => d < 3 ? tall(d * 24, 1) + " t" : tall(d, d < 100 ? 1 : 0) + " døgn";
+const omløpTekst = d => d < 700 ? tall(d, d < 100 ? 1 : 0) + " døgn" : tall(d / 365.25, 1) + " år";
+function tegnKort() {
+  $("kort").hidden = !valgt; if (!valgt) return;
+  const k = PAA_ID[valgt], f = fakta(k, ms, pos), v = [];
+  $("kort").style.setProperty("--f", k.tegn); $("kNavn").textContent = k.navn;
+  $("kUnder").textContent = `${tall(k.r * 2)} km i diameter`;
+  if (k.id === "sola") v.push(["Til Jorda", avstTekst(f.jord)], ["Lystid", tidTekst(f.lysMin)], ["Overflate", "ca. " + tall(k.temp) + " °C"]);
+  else if (k.mor) v.push([`Til ${PAA_ID[k.mor].navn}`, avstTekst(f.mor)], ["Omløp", omløpTekst(k.omlop)], k.id === "maanen" ? ["Lystid", tidTekst(f.lysMin)] : ["Til Jorda", avstTekst(f.jord)]);
+  else { v.push(["Til Sola", avstTekst(f.sol)], k.id === "jorda" ? ["Lys fra Sola", tidTekst(f.sol * AU_KM / LYS_KM_S / 60)] : ["Til Jorda", avstTekst(f.jord)], k.id === "jorda" ? ["Middeltemp.", k.temp + " °C"] : ["Lystid", tidTekst(f.lysMin)]);
+    v.push(["Banefart", tall(f.fart, 1) + " km/s"], ["Omløp", omløpTekst(k.omlop)], ["Døgn", døgnTekst(k.dogn)]); }
+  $("kVerdier").innerHTML = v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+}
+$("kortTopp").onclick = e => { const b = e.currentTarget, å = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", å); huske.lagre("kort", å ? 1 : 0); layout(); };
+if (huske.les("kort") === "0") $("kortTopp").setAttribute("aria-expanded", "false");
+
+/* ---------- Klodevalg ---------- */
+$("planeter").innerHTML = [`<button data-id="alle"><i class="prikk alle"></i>Alle</button>`, ...["sola", ...PLANETER.map(p => p.id)].map(id => `<button data-id="${id}"><i class="prikk" style="--f:${PAA_ID[id].tegn}"></i>${PAA_ID[id].navn}</button>`)].join("");
+$("planeter").onclick = e => { const b = e.target.closest("button"); if (b) velg(b.dataset.id); };
+function tegnValg() { const v = alle ? "alle" : valgt && (PAA_ID[valgt].mor || valgt); document.querySelectorAll("#planeter button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === v))); }
+document.querySelectorAll("[data-skala]").forEach(b => b.onclick = () => settSkala(+b.dataset.skala));
+document.querySelectorAll("[data-modus]").forEach(b => b.onclick = () => settModus(b.dataset.modus));
+
+/* ---------- Tid ---------- */
+const datoF = new Intl.DateTimeFormat("nb-NO", { weekday: "short", day: "numeric", month: "short", year: "numeric" }), klokkeF = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const aarStart = a => new Date(a, 0, 1).getTime();
+let vistAar = null, drar = false;
+function tegnTid() {
+  const d = new Date(ms), a = d.getFullYear();
+  $("dato").textContent = `${datoF.format(d)}  ${klokkeF.format(d)}`;
+  const a0 = aarStart(a), dager = (aarStart(a + 1) - a0) / DAG;
+  if (a !== vistAar) {
+    vistAar = a; $("dag").max = dager - .001;
+    $("mnd").innerHTML = MND.map((m, i) => `<span style="left:${(new Date(a, i, 15).getTime() - a0) / DAG / dager * 100}%">${B < 420 ? m[0].toUpperCase() : m}</span>`).join("");
+    $("hak").innerHTML = ""; planleggHendelser(a);
+    $("aarNed").disabled = a <= MIN_AAR; $("aarOpp").disabled = a >= MAKS_AAR;
+  }
+  if (!drar) $("dag").value = (ms - a0) / DAG;
+  $("dag").setAttribute("aria-valuetext", datoF.format(d));
+  $("naa").classList.toggle("på", live);
+}
+$("dag").oninput = e => { drar = true; stopp(); settTid(aarStart(vistAar) + e.target.value * DAG); };
+$("dag").onchange = () => { drar = false; };
+const byttAar = n => { const d = new Date(ms), mnd = d.getMonth(); d.setFullYear(d.getFullYear() + n); if (d.getMonth() !== mnd) d.setDate(0); settTid(d.getTime()); };
+$("aarNed").onclick = () => byttAar(-1); $("aarOpp").onclick = () => byttAar(1);
+$("naa").onclick = () => { stopp(); settTid(Date.now(), true); };
+function tegnSpill() { $("spillikon").setAttribute("d", spiller ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"); $("spill").setAttribute("aria-label", spiller ? "Stopp" : "Spill av"); $("takt").textContent = TAKT[takt][0]; $("tregere").disabled = takt === 0; $("raskere").disabled = takt === TAKT.length - 1; }
+function stopp() { if (spiller) { spiller = false; tegnSpill(); } }
+$("spill").onclick = () => { spiller = !spiller; live = false; tegnSpill(); };
+$("tregere").onclick = () => { takt = Math.max(0, takt - 1); tegnSpill(); }; $("raskere").onclick = () => { takt = Math.min(TAKT.length - 1, takt + 1); tegnSpill(); };
+
+/* ---------- Hendelser ---------- */
+const lager = {}; let planTid = 0;
+const hentHend = a => lager[a] || (lager[a] = hendelser(a));
+function planleggHendelser(a) { clearTimeout(planTid); planTid = setTimeout(() => { const a0 = aarStart(a), L = aarStart(a + 1) - a0; $("hak").innerHTML = hentHend(a).map(h => `<i class="${h.type}" style="left:${klem((h.ms - a0) / L * 100, 0, 100)}%"></i>`).join(""); }, spiller ? 700 : 150); }
+const kortDato = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short" });
+$("hendknapp").onclick = () => {
+  stopp(); const l = hentHend(vistAar), neste = l.findIndex(h => h.ms > ms);
+  $("hTittel").textContent = `Hendelser i ${vistAar}`;
+  $("hListe").innerHTML = l.map((h, i) => `<li class="${i === neste ? "neste" : ""}"><button data-i="${i}"><time>${kortDato.format(h.ms)}</time><span>${h.tekst}</span></button></li>`).join("");
+  åpne("hendelser");
+};
+$("hListe").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return; const h = hentHend(vistAar)[b.dataset.i]; lukk();
+  settTid(h.ms); oppdaterVerden(0);
+  if (h.fokus === "maanen") velg("jorda"); else velg("alle", { au: Math.max(1.3, Math.hypot(...pos[h.fokus]) * 1.12) });
+};
+let førFokus = null;
+function åpne(id) { førFokus = document.activeElement; $(id).hidden = false; $(id).querySelector("[data-lukk]").focus(); }
+function lukk() { document.querySelectorAll(".vindu").forEach(v => { v.hidden = true; }); førFokus?.focus(); }
+document.querySelectorAll(".vindu").forEach(v => v.onclick = e => { if (e.target === v || e.target.closest("[data-lukk]")) lukk(); });
+$("infoknapp").onclick = () => åpne("info");
+
+/* ---------- Berøring og mus ---------- */
+const c = $("c"), pek = new Map(); let flyttet = 0, knip = 0;
+c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); pek.set(e.pointerId, [e.clientX, e.clientY]); if (pek.size === 1) flyttet = 0; else flyttet = 99; knip = 0; });
+c.addEventListener("pointermove", e => {
+  const p = pek.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; flyttet += Math.abs(dx) + Math.abs(dy);
+  if (pek.size === 1) { if (flyttet > 6) { const f = kam.modus === "fly" ? .0032 : .006; kam.dreiing(dx * f, dy * f); } }
+  else if (pek.size === 2) { const [a, b] = [...pek.values()], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knip && kam.modus === "bane") kam.zoom(knip / L); knip = L; }
+  tegnPåNytt = true;
+});
+const slipp = e => { if (!pek.delete(e.pointerId)) return; knip = 0; if (e.type === "pointerup" && flyttet <= 6 && kam.modus === "bane") pekPå(e.clientX, e.clientY); };
+c.addEventListener("pointerup", slipp); c.addEventListener("pointercancel", slipp);
+c.addEventListener("wheel", e => { e.preventDefault(); if (kam.modus === "bane") kam.zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); else { $("gass").value = +$("gass").value - Math.sign(e.deltaY) * 4; settGass(); } tegnPåNytt = true; }, { passive: false });
+function pekPå(x, y) {
+  let best = null, bs = 1;
+  for (const k of KROPPER) { if (lab[k.id].hidden && scene.skjerm(verden[k.id], kam)?.r < 4) continue; const w = verden[k.id], q = scene.skjerm(w, kam); if (!q || w.skjul || skygget(w.p, k.id)) continue; const v = Math.hypot(q.x - x, q.y - y) / Math.max(q.r, 26); if (v < bs) { bs = v; best = k.id; } }
+  if (best) velg(best);
+}
+const settGass = () => { kam.gass = $("gass").value / 100; }; $("gass").oninput = settGass;
+
+const st = $("stikke"); let stId = null;
+const stFlytt = e => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * .72), y = (e.clientY - r.top - R) / (R * .72); const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } st.firstElementChild.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; const d = v => Math.abs(v) < .08 ? 0 : v; kam.styr = [d(x), d(-y)]; };
+st.addEventListener("pointerdown", e => { stId = e.pointerId; st.setPointerCapture(stId); stFlytt(e); });
+st.addEventListener("pointermove", e => { if (e.pointerId === stId) stFlytt(e); });
+const stSlipp = e => { if (e.pointerId !== stId) return; stId = null; kam.styr = [0, 0]; st.firstElementChild.style.transform = ""; };
+st.addEventListener("pointerup", stSlipp); st.addEventListener("pointercancel", stSlipp);
+
+const taster = new Set();
+const lesTaster = () => { const h = k => +taster.has(k); if (stId === null) kam.styr = [h("KeyD") - h("KeyA"), h("KeyW") - h("KeyS")]; kam.opp = h("KeyE") - h("KeyQ"); };
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("info").hidden || !$("hendelser").hidden) { if (e.key === "Escape") lukk(); return; }
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("spill").click(); }
+  if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); lesTaster(); }
+});
+addEventListener("keyup", e => { if (taster.delete(e.code)) lesTaster(); });
+addEventListener("blur", () => { taster.clear(); lesTaster(); });
+
+/* ---------- Oppsett og løkke ---------- */
+function layout() {
+  B = innerWidth; H = innerHeight;
+  const smal = B < 760 && H > 500, t = $("topp").getBoundingClientRect(), b = $("bunn").getBoundingClientRect();
+  oppe = smal ? t.bottom : 56; nede = H - b.top;
+  document.body.style.setProperty("--nede", nede + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
+  scene.størrelse(B, H, oppe, nede); tegnPåNytt = true;
+}
+addEventListener("resize", () => { vistAar = null; layout(); if (alle && !kam.reise) kam.avst = hjem().avst; });
+
+let sist = performance.now(), sistTegnet = 0, sistKort = 0;
+function løkke(n) {
+  requestAnimationFrame(løkke);
+  const dt = Math.min(.1, (n - sist) / 1000); sist = n;
+  if (spiller) { const f = ms + dt * TAKT[takt][1] * 1000; settTid(f); if (f >= grenseMs[1]) stopp(); }
+  else if (live) ms = Date.now();
+  const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.styr[0] || kam.styr[1] || kam.opp));
+  if (!aktiv && !tegnPåNytt && n - sistTegnet < 500) return;           // sparer batteri når ingenting skjer
+  tegnPåNytt = false; sistTegnet = n;
+  oppdaterVerden(spiller ? dt * TAKT[takt][1] / 86400 : 0);
+  glidSkala(dt); kam.steg(dt, verden, grenser()); oppdaterBaner();
+  scene.tegn(kam, verden, aksene); tegnLapper(); tegnTid();
+  if (kam.modus === "fly") {
+    const au = kam.fart / ENHET;
+    $("fFart").textContent = s < 1 ? tall(kam.gass * 100) + " %" : kam.fart ? tall(au * AU_KM / LYS_KM_S, au * AU_KM / LYS_KM_S < 10 ? 2 : 0) + " × lyset" : "0";
+    $("fNær").textContent = kam.nær ? PAA_ID[kam.nær].navn : "";
+  } else if (valgt && n - sistKort > 200) { sistKort = n; tegnKort(); }
+}
+tegnSpill(); tegnValg();
+if (huske.les("skala") === "1") { settSkala(1); s = 1; }
+oppdaterVerden(0); layout(); tegnTid(); layout();
+Object.assign(kam, hjem()); kam.pos = retning(kam.yaw, kam.pitch).map(x => -x * kam.avst);
+requestAnimationFrame(løkke);
+document.fonts?.ready.then(layout);
+window.__sol = { kam, verden, velg, settTid, settSkala, settModus, tilstand: () => ({ ms, s, spiller, valgt, alle }) };
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
