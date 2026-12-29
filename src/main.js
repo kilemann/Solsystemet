@@ -3,6 +3,7 @@ import { posisjoner, bane, akser, fakta, hendelser, MIN_AAR, MAKS_AAR } from "./
 import { radius, avstandLov, plasser, ENHET } from "./skala.js";
 import { lagKamera, retning } from "./kamera.js";
 import { lagScene } from "./scene.js";
+import { kveldvindu } from "./kveldvindu.js";
 
 const $ = id => document.getElementById(id), DAG = 86400000;
 const huske = { les: k => { try { return localStorage.getItem("solsystemet." + k); } catch { return null; } }, lagre: (k, v) => { try { localStorage.setItem("solsystemet." + k, v); } catch { /* uten lagring */ } } };
@@ -223,6 +224,7 @@ function åpne(id) { førFokus = document.activeElement; $(id).hidden = false; $
 function lukk() { document.querySelectorAll(".vindu").forEach(v => { v.hidden = true; }); førFokus?.focus(); }
 document.querySelectorAll(".vindu").forEach(v => v.onclick = e => { if (e.target === v || e.target.closest("[data-lukk]")) lukk(); });
 $("infoknapp").onclick = () => åpne("info");
+kveldvindu({ hentMs: () => { stopp(); return ms; }, åpne });
 
 /* ---------- Berøring og mus ---------- */
 const c = $("c"), pek = new Map(); let flyttet = 0, knip = 0;
@@ -266,7 +268,7 @@ function koblSpak(el, ut) {
 koblSpak($("stikkeV"), spakV); koblSpak($("stikkeH"), spakH);
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$("info").hidden || !$("hendelser").hidden) { if (e.key === "Escape") lukk(); return; }
+  if (document.querySelector(".vindu:not([hidden])")) { if (e.key === "Escape") lukk(); return; }
   if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("spill").click(); }
   if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); samleStyring(); }
 });

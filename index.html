@@ -16,7 +16,7 @@
 <div id="merker" aria-hidden="true"></div>
 
 <header id="topp">
-  <div class="merke"><h1>Solsystemet</h1><span class="ver">v0.2.0</span><button class="infoknapp" id="infoknapp" aria-label="Om appen og hjelp">i</button></div>
+  <div class="merke"><h1>Solsystemet</h1><span class="ver">v0.3.0</span><button class="infoknapp" id="infoknapp" aria-label="Om appen og hjelp">i</button><button id="kveldknapp">Himmelen i kveld</button></div>
   <div class="brytere">
     <div class="seg" role="group" aria-label="Skala"><button data-skala="0" aria-pressed="true">Oversikt</button><button data-skala="1" aria-pressed="false">Ekte skala</button></div>
     <div class="seg" role="group" aria-label="Styring"><button data-modus="bane" aria-pressed="true">Utforsk</button><button data-modus="fly" aria-pressed="false">Fly fritt</button></div>
@@ -53,12 +53,22 @@
   <div class="vtopp"><h2 id="hTittel"></h2><button data-lukk aria-label="Lukk">✕</button></div>
   <p>Trykk på en hendelse for å se hvordan planetene står da.</p><ol id="hListe"></ol></div></div>
 
+<div class="vindu" id="kveld" hidden><div class="boks" role="dialog" aria-modal="true" aria-labelledby="kTittel">
+  <div class="vtopp"><h2 id="kTittel"></h2><button data-lukk aria-label="Lukk">✕</button></div>
+  <div class="ksted"><span id="kSted"></span><button id="kGps"></button></div>
+  <p id="kSum"></p>
+  <canvas id="panorama" role="img" aria-label="Himmelen sett mot sør"></canvas>
+  <div class="ktid"><span id="kFra"></span><output id="kveldKl"></output><span id="kTil"></span></div>
+  <input id="kveldTid" type="range" aria-label="Klokkeslett i natt">
+  <ul id="kveldListe"></ul></div></div>
+
 <div class="vindu" id="info" hidden><div class="boks" role="dialog" aria-modal="true" aria-labelledby="iTittel">
   <div class="vtopp"><h2 id="iTittel">Om Solsystemet</h2><button data-lukk aria-label="Lukk">✕</button></div>
   <h3>Slik bruker du appen</h3>
   <ul>
     <li><b>Se deg rundt:</b> dra for å rotere, knip eller bruk musehjulet for å zoome. Trykk på en klode, eller bruk knappene nederst, for å fly dit. «Alle» viser hele solsystemet.</li>
     <li><b>Gjennom året:</b> dra årsslideren, eller trykk på avspilling. − og + endrer hvor fort tida går. Strekene over slideren er hendelser, og «Hendelser» viser lista.</li>
+    <li><b>Himmelen i kveld:</b> viser hvilke planeter du kan se, når og i hvilken retning, for datoen du har valgt i appen. Dra slideren for å følge himmelen gjennom natta, eller trykk på en planet for å se når den står best. En knyttneve på strak arm dekker omtrent 10°.</li>
     <li><b>Oversikt og ekte skala:</b> Oversikt viser riktig retning til alle klodene, men avstandene er klemt sammen og klodene er forstørret. I ekte skala er alle størrelser og avstander riktige i forhold til hverandre. Da er planetene så små at du må fly tett på for å se dem.</li>
     <li><b>Fly fritt:</b> venstre spak går frem og tilbake og svinger. Høyre spak går opp, ned og sideveis. Begge kan brukes samtidig. Dra ellers på skjermen for å se deg rundt. Glideren i midten er fart. Farten følger avstanden til nærmeste klode, så den synker når du kommer nær.</li>
     <li><b>Tastatur:</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> flyr, <kbd>E</kbd> og <kbd>Q</kbd> går opp og ned, musehjulet endrer farten. <kbd>Mellomrom</kbd> starter og stopper tida.</li>
@@ -67,6 +77,7 @@
   <p>Posisjonene regnes ut på enheten med Astronomy Engine og er kontrollert mot NASA JPL DE421 for fem datoer mellom 1950 og 2045. Avviket var under 1 bueminutt sett fra Sola. Appen dekker årene 1900 til 2100.</p>
   <p>Akser og rotasjon følger IAU-modellen i samme bibliotek. Når tida går så fort at rotasjonen ville flimret, holdes den stille. Raske måner skjules av samme grunn. Skyene på Jorda og detaljene i Saturns ringer er tegnet, ikke målt. Den røde flekken på Jupiter driver, så plasseringen er ikke riktig for datoen.</p>
   <p>Lystid er hvor lenge lyset bruker mellom kloden og Jorda. Døgn er tida fra soloppgang til soloppgang.</p>
+  <p>Himmelen i kveld gjelder Kristiansand til du velger egen posisjon. Posisjonen lagres bare i nettleseren din. Tidene forutsetter klarvær og fri horisont. Hvor mørkt det må være for å se en planet, er en tommelfingerregel ut fra hvor sterkt den lyser. Klokkeslett vises i enhetens tidssone.</p>
   <h3>Kilder</h3>
   <ul>
     <li>Astronomy Engine (Don Cross) og Three.js, MIT-lisens. Skrift: B612, OFL.</li>
@@ -80,6 +91,7 @@
   <p>Bildene er skalert ned og komprimert. Fullstendig liste ligger i <a href="https://github.com/kilemann/Solsystemet/blob/main/KILDER.md">KILDER.md</a>.</p>
   <h3>Versjoner</h3>
   <div class="vlog">
+    <b>v0.3.0</b><span>Himmelen i kveld: hvilke planeter som er synlige, når, hvor høyt og i hvilken retning, med himmelpanorama. Kristiansand eller egen posisjon.</span>
     <b>v0.2.0</b><span>Fri flyging har fått to spaker: frem/tilbake og sving til venstre, opp/ned og sideveis til høyre. Fartsglideren står i midten.</span>
     <b>v0.1.0</b><span>Første versjon: planetene på valgt dato, årsslider, avspilling, hendelser, oversikt og ekte skala, og fri flyging.</span>
   </div>
