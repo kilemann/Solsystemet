@@ -4,6 +4,8 @@ import { radius, avstandLov, plasser, ENHET } from "./skala.js";
 import { lagKamera, retning } from "./kamera.js";
 import { lagScene } from "./scene.js";
 import { kveldvindu } from "./kveldvindu.js";
+import { skinvelger } from "./skins.js";
+import { kalender, flytt } from "./kalender.js";
 
 const $ = id => document.getElementById(id), DAG = 86400000;
 const huske = { les: k => { try { return localStorage.getItem("solsystemet." + k); } catch { return null; } }, lagre: (k, v) => { try { localStorage.setItem("solsystemet." + k, v); } catch { /* uten lagring */ } } };
@@ -12,7 +14,7 @@ const klem = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /* ---------- Tilstand ---------- */
 const TAKT = [["1 time/s", 3600], ["1 døgn/s", 86400], ["1 uke/s", 604800], ["1 måned/s", 2629800], ["1 år/s", 31557600]];
-let ms = Date.now(), live = true, spiller = false, takt = 2;
+let ms = Date.now(), live = true, spiller = 0, takt = 2;               // spiller: 1 frem, -1 baklengs, 0 stopp
 let s = 0, sMål = 0, valgt = null, alle = true, tegnPåNytt = true;
 let B = innerWidth, H = innerHeight, oppe = 0, nede = 0;
 const verden = {}, aksene = {}, skjult = {};
@@ -115,6 +117,28 @@ function settModus(m, flytt = true) {
   tegnPåNytt = true;
 }
 
+/* Faste vinkler: samme mål og avstand, ny retning */
+document.querySelectorAll("[data-vinkel]").forEach(b => b.onclick = () => {
+  if (kam.modus !== "bane") return; kam.fullfør();
+  const [yaw, pitch] = { ovenfra: [0, -1.55], side: [kam.yaw, 0], skraa: [.45, -.82] }[b.dataset.vinkel];
+  kam.reisTil(kam.mål, verden, { avst: kam.avst, yaw, pitch, tid: 1.1 }); tegnPåNytt = true;
+});
+
+/* Ren skjerm og bilde */
+let ren = false, renTid = 0;
+function visRenlinje() { $("renlinje").classList.remove("borte"); clearTimeout(renTid); renTid = setTimeout(() => $("renlinje").classList.add("borte"), 3500); }
+function settRen(på) { ren = på; document.body.classList.toggle("ren", på); $("renlinje").hidden = !på; if (på) visRenlinje(); layout(); if (alle && !kam.reise && kam.modus === "bane") kam.avst = hjem().avst; }
+$("skjul").onclick = () => settRen(true); $("visIgjen").onclick = () => settRen(false);
+$("taBilde").onclick = async () => {
+  visRenlinje(); scene.tegn(kam, verden, aksene);                      // tegnes på nytt rett før kopiering, ellers kan bildet bli tomt
+  const c = $("c"), k = document.createElement("canvas"); k.width = c.width; k.height = c.height; const g = k.getContext("2d"), u = c.width / B; g.drawImage(c, 0, 0);
+  const d = new Date(ms), to = n => String(n).padStart(2, "0"); g.font = `${12 * u}px B612,sans-serif`; g.fillStyle = "rgba(232,237,243,.75)"; g.fillText($("dato").textContent, 14 * u, k.height - 16 * u);
+  const blob = await new Promise(r => k.toBlob(r, "image/png")); if (!blob) return;
+  const navn = `Solsystemet_${d.getFullYear()}-${to(d.getMonth() + 1)}-${to(d.getDate())}_${to(d.getHours())}${to(d.getMinutes())}.png`, fil = new File([blob], navn, { type: "image/png" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [fil] })) { try { await navigator.share({ files: [fil] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = navn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+};
+
 /* ---------- Merkelapper ---------- */
 const lab = {}, mndLab = [];
 const nyLab = (tekst, farge, kl = "") => { const e = document.createElement("div"); e.className = "lab " + kl; e.style.setProperty("--f", farge); e.innerHTML = "<i></i><span></span>"; e.lastChild.textContent = tekst; $("merker").append(e); return e; };
@@ -188,7 +212,6 @@ function tegnTid() {
     vistAar = a; $("dag").max = dager - .001;
     $("mnd").innerHTML = MND.map((m, i) => `<span style="left:${(new Date(a, i, 15).getTime() - a0) / DAG / dager * 100}%">${B < 420 ? m[0].toUpperCase() : m}</span>`).join("");
     $("hak").innerHTML = ""; planleggHendelser(a);
-    $("aarNed").disabled = a <= MIN_AAR; $("aarOpp").disabled = a >= MAKS_AAR;
   }
   if (!drar) $("dag").value = (ms - a0) / DAG;
   $("dag").setAttribute("aria-valuetext", datoF.format(d));
@@ -196,12 +219,17 @@ function tegnTid() {
 }
 $("dag").oninput = e => { drar = true; stopp(); settTid(aarStart(vistAar) + e.target.value * DAG); };
 $("dag").onchange = () => { drar = false; };
-const byttAar = n => { const d = new Date(ms), mnd = d.getMonth(); d.setFullYear(d.getFullYear() + n); if (d.getMonth() !== mnd) d.setDate(0); settTid(d.getTime()); };
-$("aarNed").onclick = () => byttAar(-1); $("aarOpp").onclick = () => byttAar(1);
+document.querySelectorAll("[data-flytt]").forEach(b => b.onclick = () => { stopp(); settTid(flytt(ms, ...b.dataset.flytt.split(",").map(Number))); });
+kalender({ hentMs: () => ms, settMs: t => { stopp(); settTid(t); }, min: MIN_AAR, maks: MAKS_AAR });
 $("naa").onclick = () => { stopp(); settTid(Date.now(), true); };
-function tegnSpill() { $("spillikon").setAttribute("d", spiller ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"); $("spill").setAttribute("aria-label", spiller ? "Stopp" : "Spill av"); $("takt").textContent = TAKT[takt][0]; $("tregere").disabled = takt === 0; $("raskere").disabled = takt === TAKT.length - 1; }
-function stopp() { if (spiller) { spiller = false; tegnSpill(); } }
-$("spill").onclick = () => { spiller = !spiller; live = false; tegnSpill(); };
+const SPILL = { 1: "M7 4l13 8-13 8z", "-1": "M17 4L4 12l13 8z", 0: "M6 4h4v16H6zM14 4h4v16h-4z" }; let sisteRett = 1;
+function tegnSpill() {
+  document.querySelectorAll(".sp").forEach(b => { const r = +b.dataset.rett, på = spiller === r; b.setAttribute("aria-pressed", String(på)); b.setAttribute("aria-label", på ? "Stopp" : r > 0 ? "Spill fremover" : "Spill baklengs"); b.querySelector("path").setAttribute("d", SPILL[på ? 0 : r]); });
+  $("takt").textContent = TAKT[takt][0]; $("tregere").disabled = takt === 0; $("raskere").disabled = takt === TAKT.length - 1;
+}
+function spill(r) { spiller = spiller === r ? 0 : r; sisteRett = r; live = false; tegnSpill(); }
+function stopp() { if (spiller) { spiller = 0; tegnSpill(); } }
+document.querySelectorAll(".sp").forEach(b => b.onclick = () => spill(+b.dataset.rett));
 $("tregere").onclick = () => { takt = Math.max(0, takt - 1); tegnSpill(); }; $("raskere").onclick = () => { takt = Math.min(TAKT.length - 1, takt + 1); tegnSpill(); };
 
 /* ---------- Hendelser ---------- */
@@ -237,7 +265,7 @@ c.addEventListener("pointermove", e => {
   else if (pek.size === 2) { const [a, b] = [...pek.values()], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knip && (kam.modus === "bane" || kam.lås)) kam.zoom(knip / L); knip = L; }
   tegnPåNytt = true;
 });
-const slipp = e => { if (!pek.delete(e.pointerId)) return; knip = 0; if (e.type === "pointerup" && flyttet <= 6 && kam.modus === "bane") pekPå(e.clientX, e.clientY); };
+const slipp = e => { if (!pek.delete(e.pointerId)) return; knip = 0; if (ren) { if (flyttet <= 6) visRenlinje(); return; } if (e.type === "pointerup" && flyttet <= 6 && kam.modus === "bane") pekPå(e.clientX, e.clientY); };
 c.addEventListener("pointerup", slipp); c.addEventListener("pointercancel", slipp);
 c.addEventListener("wheel", e => { e.preventDefault(); if (kam.modus === "bane" || kam.lås) kam.zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); else { $("gass").value = +$("gass").value - Math.sign(e.deltaY) * 4; settGass(); } tegnPåNytt = true; }, { passive: false });
 function pekPå(x, y) {
@@ -285,8 +313,10 @@ koblSpak($("stikkeV"), spakV); koblSpak($("stikkeH"), spakH);
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.querySelector(".vindu:not([hidden])")) { if (e.key === "Escape") lukk(); return; }
-  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("spill").click(); }
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); spill(spiller || sisteRett); }
   if (e.code === "KeyL") byttLås();
+  if (e.code === "KeyH") settRen(!ren);
+  if (e.key === "Escape" && ren) settRen(false);
   if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); samleStyring(); }
 });
 addEventListener("keyup", e => { if (taster.delete(e.code)) samleStyring(); });
@@ -298,9 +328,10 @@ function layout() {
   const smal = B < 760 && H > 500, t = $("topp").getBoundingClientRect(), b = $("bunn").getBoundingClientRect();
   oppe = smal ? t.bottom : 56; nede = H - b.top;
   const fly = kam.modus === "fly", bunnen = nede;
-  document.body.style.setProperty("--nede", bunnen + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
+  document.body.style.setProperty("--nede", bunnen + "px"); document.body.style.setProperty("--verk", (smal ? t.bottom : 56) + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
   if (fly) { oppe = $("lesning").getBoundingClientRect().bottom; if (H > 500) nede = H - $("las").getBoundingClientRect().top; }   // planeten midt mellom avlesning og knapp
   document.body.style.setProperty("--sikt", H / 2 - (nede - oppe) / 2 + "px");
+  if (ren) oppe = nede = 0;
   scene.størrelse(B, H, oppe, nede); tegnPåNytt = true;
 }
 addEventListener("resize", () => { vistAar = null; layout(); if (alle && !kam.reise) kam.avst = hjem().avst; });
@@ -309,7 +340,7 @@ let sist = performance.now(), sistTegnet = 0, sistKort = 0;
 function løkke(n) {
   requestAnimationFrame(løkke);
   const dt = Math.min(.1, (n - sist) / 1000); sist = n;
-  if (spiller) { const f = ms + dt * TAKT[takt][1] * 1000; settTid(f); if (f >= grenseMs[1]) stopp(); }
+  if (spiller) { const f = ms + spiller * dt * TAKT[takt][1] * 1000; settTid(f); if (f >= grenseMs[1] || f <= grenseMs[0]) stopp(); }
   else if (live) ms = Date.now();
   const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.rører || kam.styr[0] || kam.styr[1] || kam.opp || kam.sving));
   if (!aktiv && !tegnPåNytt && n - sistTegnet < 500) return;           // sparer batteri når ingenting skjer
@@ -331,5 +362,6 @@ oppdaterVerden(0); layout(); tegnTid(); layout();
 Object.assign(kam, hjem()); kam.pos = retning(kam.yaw, kam.pitch).map(x => -x * kam.avst);
 requestAnimationFrame(løkke);
 document.fonts?.ready.then(layout);
+skinvelger(s => { scene.settRom(s.rom); tegnPåNytt = true; layout(); });
 window.__sol = { kam, verden, velg, settTid, settSkala, settModus, tilstand: () => ({ ms, s, spiller, valgt, alle }) };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

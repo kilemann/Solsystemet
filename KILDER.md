@@ -14,5 +14,5 @@ Alle bilder er skalert ned og komprimert til WebP. Ellers er de uendret hvis ikk
 | `lib/stjerner.json` | XHIP (Anderson og Francis 2012), via d3-celestial (Olaf Frohn) | BSD-3-Clause |
 | `lib/three.js` | Three.js 0.188.0 | MIT |
 | `lib/astronomy.js` | Astronomy Engine 2.1.19 (Don Cross) | MIT |
-| `fonts/` | B612 | OFL 1.1 |
+| `fonts/` | B612 og Comic Neue | OFL 1.1 |
 | `test/jpl-de421.json` | Regnet ut fra NASA JPL DE421 med `jplephem` | |

@@ -1,4 +1,4 @@
-# Solsystemet v0.4.0
+# Solsystemet v0.5.0
 Planetene i 3D på valgt dato. Følg dem gjennom året, og fly fritt mellom dem: https://kilemann.github.io/Solsystemet/
 
 - **Oversikt:** riktig retning til alle klodene, men sammenklemte avstander og forstørrede kloder
@@ -19,6 +19,7 @@ Vanlig JavaScript uten byggesteg. Må åpnes via en nettserver (`npx serve`), ik
 | `src/kamera.js` | Bane rundt en klode, flyturer og fri flyging |
 | `src/scene.js` | Tegning (Three.js og shadere) |
 | `src/kveld.js`, `src/kveldvindu.js` | Himmelen i kveld: beregning og visning |
+| `src/kalender.js`, `src/skins.js` | Datovelger og skins |
 | `src/main.js` | Grensesnitt og hovedløkke |
 | `lib/` | Pakkede biblioteker, bygget med `tools/bygg-lib.mjs` |
 
@@ -28,6 +29,7 @@ Bilder og lisenser: se [KILDER.md](KILDER.md).
 `npm test` (Node 22, ingen avhengigheter). Posisjonene sjekkes mot NASA JPL DE421.
 
 ## Versjoner
+- 0.5.0 – Kalender og klokkeslett, hopp ett døgn eller én måned, avspilling baklengs, faste vinkler, ren skjerm med bilde, og fem skins som i Himmelur.
 - 0.4.0 – Fri flyging: lås på en planet og fly rundt den med én spak. Mykere spaker med finstyring, og sikte midt i bildet.
 - 0.3.0 – Himmelen i kveld: hvilke planeter som er synlige, når, hvor høyt og i hvilken retning, med himmelpanorama.
 - 0.2.0 – Fri flyging har fått to spaker: frem/tilbake og sving til venstre, opp/ned og sideveis til høyre. Fartsglideren står i midten.

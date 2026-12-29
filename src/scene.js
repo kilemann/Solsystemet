@@ -152,7 +152,7 @@ export function lagScene(canvas, vedLastet) {
   const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4(), v3 = new T.Vector3();
   let S = 1, B = 1, H = 1;
   return {
-    baner, settBane, kam,
+    baner, settBane, kam, settRom(farge) { gl.setClearColor(farge, 1); },
     størrelse(b, h, oppe, nede) {
       B = b; H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(b, h, false);
       kam.aspect = b / h; kam.setViewOffset(b, h, 0, (nede - oppe) / 2, b, h); kam.updateProjectionMatrix();
