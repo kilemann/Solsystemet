@@ -62,9 +62,11 @@ dl{margin:0} dt{color:var(--dempet);font-size:11px} dd{margin:0;font-variant-num
 #spill svg{width:18px;height:18px;fill:currentColor;flex:none} button:disabled{opacity:.35}
 
 #flyhud{position:fixed;inset:0;z-index:4;pointer-events:none}
-#stikke{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:calc(var(--nede,130px) + 18px);width:128px;height:128px;border-radius:50%;border:1.5px solid var(--kant);background:var(--flate);pointer-events:auto;touch-action:none}
-#stikke i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--solmork);border:1.5px solid var(--sol)}
-#gassboks{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(var(--nede,130px) + 18px);display:grid;justify-items:center;gap:6px;pointer-events:auto;font-size:11px;color:var(--dempet)}
+.spak{position:absolute;bottom:calc(var(--nede,130px) + 10px);display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--dempet);text-shadow:0 0 4px #000}
+.spak.venstre{left:max(14px,env(safe-area-inset-left))} .spak.hoyre{right:max(14px,env(safe-area-inset-right))}
+.stikke{position:relative;width:128px;height:128px;border-radius:50%;border:1.5px solid var(--kant);background:var(--flate);pointer-events:auto;touch-action:none;user-select:none}
+.stikke i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--solmork);border:1.5px solid var(--sol)}
+#gassboks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--nede,130px) + 10px);display:grid;justify-items:center;gap:6px;pointer-events:auto;font-size:11px;color:var(--dempet)}
 #gass{writing-mode:vertical-lr;direction:rtl;width:44px;height:150px;margin:0;accent-color:var(--sol);touch-action:none}
 #lesning{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--oppe,100px) + 8px);padding:7px 14px;width:min(330px,calc(100% - 20px))}
 #lesning dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
@@ -91,5 +93,5 @@ h2{margin:0;font-size:19px} h3{font-size:14px;margin:18px 0 4px;color:var(--sol)
 @media (max-height:500px){
   #topp{grid-template-columns:1fr auto;align-items:start} .seg{min-width:190px} #kort{width:290px} #kVerdier{grid-template-columns:1fr 1fr 1fr} #kVerdier div{display:block}
   #planeter{grid-template-columns:repeat(10,1fr);max-width:none} #tid{max-width:none;display:grid;grid-template-columns:320px 1fr;gap:0 12px;padding-block:4px} .aar{grid-row:span 2;grid-column:2;grid-row:1/3;align-self:center} .spill{margin:0} .spill button{height:32px;font-size:11px} .datorad button{height:28px}
-  #stikke{width:104px;height:104px} #gass{height:104px}
+  .stikke{width:104px;height:104px} #gass{height:104px}
 }

@@ -104,7 +104,7 @@ function glidSkala(dt) {
 function settModus(m, flytt = true) {
   if (m === kam.modus) return;
   if (m === "fly") { kam.fullfør(); kam.tilFly(verden); }
-  else { kam.modus = "bane"; kam.styr = [0, 0]; kam.opp = 0; }
+  else { kam.modus = "bane"; kam.styr = [0, 0]; kam.opp = kam.sving = 0; }
   document.body.classList.toggle("fly", m === "fly"); $("flyhud").hidden = m !== "fly";
   document.querySelectorAll("[data-modus]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modus === m)));
   if (m === "fly") { alle = false; valgt = null; tegnKort(); tegnValg(); }
@@ -244,23 +244,34 @@ function pekPå(x, y) {
 }
 const settGass = () => { kam.gass = $("gass").value / 100; }; $("gass").oninput = settGass;
 
-const st = $("stikke"); let stId = null;
-const stFlytt = e => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * .72), y = (e.clientY - r.top - R) / (R * .72); const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } st.firstElementChild.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; const d = v => Math.abs(v) < .08 ? 0 : v; kam.styr = [d(x), d(-y)]; };
-st.addEventListener("pointerdown", e => { stId = e.pointerId; st.setPointerCapture(stId); stFlytt(e); });
-st.addEventListener("pointermove", e => { if (e.pointerId === stId) stFlytt(e); });
-const stSlipp = e => { if (e.pointerId !== stId) return; stId = null; kam.styr = [0, 0]; st.firstElementChild.style.transform = ""; };
-st.addEventListener("pointerup", stSlipp); st.addEventListener("pointercancel", stSlipp);
-
-const taster = new Set();
-const lesTaster = () => { const h = k => +taster.has(k); if (stId === null) kam.styr = [h("KeyD") - h("KeyA"), h("KeyW") - h("KeyS")]; kam.opp = h("KeyE") - h("KeyQ"); };
+/* To spaker og tastatur kan brukes samtidig. Venstre: frem/tilbake og sving. Høyre: opp/ned og sideveis. */
+const spakV = [0, 0], spakH = [0, 0], taster = new Set();
+function samleStyring() {
+  const h = k => +taster.has(k), en = x => klem(x, -1, 1);
+  kam.styr = [en(spakH[0] + h("KeyD") - h("KeyA")), en(spakV[1] + h("KeyW") - h("KeyS"))];
+  kam.opp = en(spakH[1] + h("KeyE") - h("KeyQ")); kam.sving = spakV[0];
+}
+function koblSpak(el, ut) {
+  let id = null; const knott = el.firstElementChild, død = v => Math.abs(v) < .08 ? 0 : v;
+  const flytt = e => {
+    const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * .72), y = (e.clientY - r.top - R) / (R * .72);
+    const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
+    knott.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; ut[0] = død(x); ut[1] = død(-y); samleStyring();
+  };
+  const slipp = e => { if (e.pointerId !== id) return; id = null; ut[0] = ut[1] = 0; knott.style.transform = ""; samleStyring(); };
+  el.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; el.setPointerCapture(id); flytt(e); });
+  el.addEventListener("pointermove", e => { if (e.pointerId === id) flytt(e); });
+  el.addEventListener("pointerup", slipp); el.addEventListener("pointercancel", slipp);
+}
+koblSpak($("stikkeV"), spakV); koblSpak($("stikkeH"), spakH);
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("info").hidden || !$("hendelser").hidden) { if (e.key === "Escape") lukk(); return; }
   if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("spill").click(); }
-  if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); lesTaster(); }
+  if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); samleStyring(); }
 });
-addEventListener("keyup", e => { if (taster.delete(e.code)) lesTaster(); });
-addEventListener("blur", () => { taster.clear(); lesTaster(); });
+addEventListener("keyup", e => { if (taster.delete(e.code)) samleStyring(); });
+addEventListener("blur", () => { taster.clear(); samleStyring(); });
 
 /* ---------- Oppsett og løkke ---------- */
 function layout() {
@@ -278,7 +289,7 @@ function løkke(n) {
   const dt = Math.min(.1, (n - sist) / 1000); sist = n;
   if (spiller) { const f = ms + dt * TAKT[takt][1] * 1000; settTid(f); if (f >= grenseMs[1]) stopp(); }
   else if (live) ms = Date.now();
-  const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.styr[0] || kam.styr[1] || kam.opp));
+  const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.styr[0] || kam.styr[1] || kam.opp || kam.sving));
   if (!aktiv && !tegnPåNytt && n - sistTegnet < 500) return;           // sparer batteri når ingenting skjer
   tegnPåNytt = false; sistTegnet = n;
   oppdaterVerden(spiller ? dt * TAKT[takt][1] / 86400 : 0);

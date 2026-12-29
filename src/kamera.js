@@ -7,7 +7,7 @@ const vinkler = d => { const l = Math.hypot(...d); return [Math.atan2(-d[0], -d[
 const nærmestVinkel = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export function lagKamera() {
-  const k = { modus: "bane", mål: "sola", yaw: .5, pitch: -.75, avst: 100, pos: [0, 0, 0], anker: "sola", gass: .45, styr: [0, 0], opp: 0, fart: 0, reise: null };
+  const k = { modus: "bane", mål: "sola", yaw: .5, pitch: -.75, avst: 100, pos: [0, 0, 0], anker: "sola", gass: .45, styr: [0, 0], opp: 0, sving: 0, fart: 0, reise: null };
   const forrige = {};
 
   /* Flytur til en klode: retningen dreies og avstanden endres logaritmisk, så turen er jevn fra AU til kilometer */
@@ -47,6 +47,7 @@ export function lagKamera() {
     }
     /* Fri flyging. Følger med den nærmeste kloden når tida går. Farten følger avstanden til nærmeste overflate,
        så du kan krysse solsystemet på sekunder og likevel lande mykt. */
+    k.yaw -= k.sving * 1.1 * dt;
     let nær = null, best = Infinity, flate = Infinity;
     for (const id in verden) { const w = verden[id], d = Math.hypot(k.pos[0] - w.p[0], k.pos[1] - w.p[1], k.pos[2] - w.p[2]); if (!w.skjul && d - w.r < flate) { flate = d - w.r; best = d / w.r; nær = id; } }
     const anker = best < 60 ? nær : "sola", ap = verden[anker].p;
