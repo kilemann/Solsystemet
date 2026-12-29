@@ -105,7 +105,8 @@ function glidSkala(dt) {
 function settModus(m, flytt = true) {
   if (m === kam.modus) return;
   if (m === "fly") { kam.fullfør(); kam.tilFly(verden); }
-  else { kam.modus = "bane"; kam.styr = [0, 0]; kam.opp = kam.sving = 0; }
+  else { kam.modus = "bane"; kam.stans(); }
+  visLås();
   document.body.classList.toggle("fly", m === "fly"); $("flyhud").hidden = m !== "fly";
   document.querySelectorAll("[data-modus]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modus === m)));
   if (m === "fly") { alle = false; valgt = null; tegnKort(); tegnValg(); }
@@ -232,18 +233,33 @@ c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); pek.s
 c.addEventListener("pointermove", e => {
   const p = pek.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; flyttet += Math.abs(dx) + Math.abs(dy);
-  if (pek.size === 1) { if (flyttet > 6) { const f = kam.modus === "fly" ? .0032 : .006; kam.dreiing(dx * f, dy * f); } }
-  else if (pek.size === 2) { const [a, b] = [...pek.values()], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knip && kam.modus === "bane") kam.zoom(knip / L); knip = L; }
+  if (pek.size === 1) { if (flyttet > 6) { const f = kam.modus === "fly" && !kam.lås ? .0032 : .006; kam.dreiing(dx * f, dy * f); } }
+  else if (pek.size === 2) { const [a, b] = [...pek.values()], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knip && (kam.modus === "bane" || kam.lås)) kam.zoom(knip / L); knip = L; }
   tegnPåNytt = true;
 });
 const slipp = e => { if (!pek.delete(e.pointerId)) return; knip = 0; if (e.type === "pointerup" && flyttet <= 6 && kam.modus === "bane") pekPå(e.clientX, e.clientY); };
 c.addEventListener("pointerup", slipp); c.addEventListener("pointercancel", slipp);
-c.addEventListener("wheel", e => { e.preventDefault(); if (kam.modus === "bane") kam.zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); else { $("gass").value = +$("gass").value - Math.sign(e.deltaY) * 4; settGass(); } tegnPåNytt = true; }, { passive: false });
+c.addEventListener("wheel", e => { e.preventDefault(); if (kam.modus === "bane" || kam.lås) kam.zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); else { $("gass").value = +$("gass").value - Math.sign(e.deltaY) * 4; settGass(); } tegnPåNytt = true; }, { passive: false });
 function pekPå(x, y) {
   let best = null, bs = 1;
   for (const k of KROPPER) { if (lab[k.id].hidden && scene.skjerm(verden[k.id], kam)?.r < 4) continue; const w = verden[k.id], q = scene.skjerm(w, kam); if (!q || w.skjul || skygget(w.p, k.id)) continue; const v = Math.hypot(q.x - x, q.y - y) / Math.max(q.r, 26); if (v < bs) { bs = v; best = k.id; } }
   if (best) velg(best);
 }
+/* Lås på planet: gjelder kloden nærmest siktet */
+let siktet = null;
+function finnSikte() {
+  const cx = B / 2, cy = H / 2 - (nede - oppe) / 2; let best = null, bs = 95;
+  for (const k of KROPPER) { const w = verden[k.id]; if (w.skjul || (k.mor && w_px(k.mor) <= 9) || skygget(w.p, k.id)) continue; const q = scene.skjerm(w, kam); if (!q) continue;
+    const v = Math.hypot(q.x - cx, q.y - cy) - q.r; if (v < bs) { bs = v; best = k.id; } }
+  return best;
+}
+function visLås() {
+  const id = kam.lås || siktet, b = $("las"), t = kam.lås ? `Slipp ${PAA_ID[id].navn}` : id ? `Lås på ${PAA_ID[id].navn}` : "Sikt på en klode";
+  if (b.textContent !== t) b.textContent = t; b.disabled = !id; b.setAttribute("aria-pressed", String(!!kam.lås)); $("sikte").toggleAttribute("hidden", !!kam.lås);
+  $("tekstV").textContent = kam.lås ? "Nær/fjern · se" : "Frem · sving"; $("tekstH").textContent = kam.lås ? "Fly rundt" : "Opp/ned · sideveis"; $("fNærT").textContent = kam.lås ? "Låst på" : "Nærmest";
+}
+function byttLås() { if (kam.modus !== "fly") return; const id = kam.lås ? null : siktet; if (kam.lås || id) { kam.settLås(id, verden); visLås(); tegnPåNytt = true; } }
+$("las").onclick = byttLås;
 const settGass = () => { kam.gass = $("gass").value / 100; }; $("gass").oninput = settGass;
 
 /* To spaker og tastatur kan brukes samtidig. Venstre: frem/tilbake og sving. Høyre: opp/ned og sideveis. */
@@ -258,7 +274,7 @@ function koblSpak(el, ut) {
   const flytt = e => {
     const r = el.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * .72), y = (e.clientY - r.top - R) / (R * .72);
     const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
-    knott.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; ut[0] = død(x); ut[1] = død(-y); samleStyring();
+    knott.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; const fin = v => Math.sign(v) * Math.abs(død(v)) ** 1.6; ut[0] = fin(x); ut[1] = fin(-y); samleStyring();                    // små utslag gir finstyring
   };
   const slipp = e => { if (e.pointerId !== id) return; id = null; ut[0] = ut[1] = 0; knott.style.transform = ""; samleStyring(); };
   el.addEventListener("pointerdown", e => { if (id !== null) return; id = e.pointerId; el.setPointerCapture(id); flytt(e); });
@@ -270,6 +286,7 @@ addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.querySelector(".vindu:not([hidden])")) { if (e.key === "Escape") lukk(); return; }
   if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("spill").click(); }
+  if (e.code === "KeyL") byttLås();
   if (/^Key[WASDEQ]$/.test(e.code)) { if (kam.modus !== "fly") settModus("fly"); taster.add(e.code); samleStyring(); }
 });
 addEventListener("keyup", e => { if (taster.delete(e.code)) samleStyring(); });
@@ -280,7 +297,10 @@ function layout() {
   B = innerWidth; H = innerHeight;
   const smal = B < 760 && H > 500, t = $("topp").getBoundingClientRect(), b = $("bunn").getBoundingClientRect();
   oppe = smal ? t.bottom : 56; nede = H - b.top;
-  document.body.style.setProperty("--nede", nede + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
+  const fly = kam.modus === "fly", bunnen = nede;
+  document.body.style.setProperty("--nede", bunnen + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
+  if (fly) { oppe = $("lesning").getBoundingClientRect().bottom; if (H > 500) nede = H - $("las").getBoundingClientRect().top; }   // planeten midt mellom avlesning og knapp
+  document.body.style.setProperty("--sikt", H / 2 - (nede - oppe) / 2 + "px");
   scene.størrelse(B, H, oppe, nede); tegnPåNytt = true;
 }
 addEventListener("resize", () => { vistAar = null; layout(); if (alle && !kam.reise) kam.avst = hjem().avst; });
@@ -291,7 +311,7 @@ function løkke(n) {
   const dt = Math.min(.1, (n - sist) / 1000); sist = n;
   if (spiller) { const f = ms + dt * TAKT[takt][1] * 1000; settTid(f); if (f >= grenseMs[1]) stopp(); }
   else if (live) ms = Date.now();
-  const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.styr[0] || kam.styr[1] || kam.opp || kam.sving));
+  const aktiv = spiller || kam.reise || s !== sMål || drar || (kam.modus === "fly" && (kam.rører || kam.styr[0] || kam.styr[1] || kam.opp || kam.sving));
   if (!aktiv && !tegnPåNytt && n - sistTegnet < 500) return;           // sparer batteri når ingenting skjer
   tegnPåNytt = false; sistTegnet = n;
   oppdaterVerden(spiller ? dt * TAKT[takt][1] / 86400 : 0);
@@ -300,6 +320,8 @@ function løkke(n) {
   if (kam.modus === "fly") {
     const au = kam.fart / ENHET;
     $("fFart").textContent = s < 1 ? tall(kam.gass * 100) + " %" : kam.fart ? tall(au * AU_KM / LYS_KM_S, au * AU_KM / LYS_KM_S < 10 ? 2 : 0) + " × lyset" : "0";
+    if (!kam.lås) siktet = finnSikte();
+    visLås();
     $("fNær").textContent = kam.nær ? PAA_ID[kam.nær].navn : "";
   } else if (valgt && n - sistKort > 200) { sistKort = n; tegnKort(); }
 }
