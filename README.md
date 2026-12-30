@@ -1,4 +1,4 @@
-# Solsystemet v0.7.0
+# Solsystemet v0.7.1
 Planetene i 3D på valgt dato. Følg dem gjennom året, og fly fritt mellom dem: https://kilemann.github.io/Solsystemet/
 
 - **Oversikt:** riktig retning til alle klodene, men sammenklemte avstander og forstørrede kloder
@@ -34,6 +34,7 @@ Bilder og lisenser: se [KILDER.md](KILDER.md).
 `npm test` (Node 22, ingen avhengigheter). Posisjonene sjekkes mot NASA JPL DE421.
 
 ## Versjoner
+- 0.7.1 – Meldingen når 3D mangler er lesbar i alle skins.
 - 0.7.0 – Voyager 1 og 2 med hele reisen, skydekke og nordlysvarsel i «I kveld», kameramodus som viser hvor planetene står, og egen knapp for Månen.
 - 0.6.0 – Pluto, og avstand mellom to valgte kloder med linje, lystid og når de er nærmest og lengst fra hverandre i året.
 - 0.5.0 – Kalender og klokkeslett, hopp ett døgn eller én måned, avspilling baklengs, faste vinkler, ren skjerm med bilde, og fem skins som i Himmelur.

@@ -100,7 +100,7 @@ h2{margin:0;font-size:19px} h3{font-size:14px;margin:18px 0 4px;color:var(--sol)
 #hListe{list-style:none;margin:8px 0 0;padding:0!important} #hListe li{margin:0;border-top:1px solid var(--kant)}
 #hListe button{width:100%;display:grid;grid-template-columns:62px 1fr;gap:10px;text-align:left;padding:11px 4px} #hListe time{white-space:nowrap;font:13px/1.5 var(--skrift);color:var(--dempet)}
 #hListe button:hover{background:var(--solmork)} #hListe .neste time{color:var(--sol)}
-#feil{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:var(--bunn);z-index:30}
+#feil{color:var(--lys);position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:var(--bunn);z-index:30}
 body.uten3d .vindu{z-index:35} #feilKveld{height:46px;padding:0 20px;border-radius:9px;background:var(--solmork);color:var(--sol)}
 #feil[hidden]{display:none}
 
