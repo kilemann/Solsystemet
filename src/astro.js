@@ -1,7 +1,7 @@
 /* Astronomi. Posisjonene kommer fra Astronomy Engine (Don Cross, MIT), kontrollert mot NASA JPL DE421 i test/astro.test.js.
    Scenens akser: x = vårjevndøgn, y = opp fra ekliptikken (nord), z = -y i ekliptikken. */
 import * as A from "../lib/astronomy.js";
-import { AU_KM, LYS_KM_S, KROPPER, PLANETER } from "./data.js";
+import { AU_KM, LYS_KM_S, KROPPER, PLANETER, PAA_ID } from "./data.js";
 
 const EKL = A.Rotation_EQJ_ECL();
 const DAG = 86400000;
@@ -59,6 +59,15 @@ export function fakta(k, ms, pos) {
   return f;
 }
 
+/* Avstand i AU mellom to kloder, og når de er nærmest og lengst fra hverandre i et år (hvert døgn kl. 12 UTC) */
+const fraSola = (id, pos) => PAA_ID[id].mor ? pos[PAA_ID[id].mor].map((c, i) => c + pos[id][i]) : pos[id];
+export function avstandMellom(a, b, pos) { const p = fraSola(a, pos), q = fraSola(b, pos); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+export function ytterpunkt(a, b, aar) {
+  let min = { au: Infinity }, maks = { au: 0 };
+  for (let t = Date.UTC(aar, 0, 1, 12), slutt = Date.UTC(aar + 1, 0, 1); t < slutt; t += DAG) { const au = avstandMellom(a, b, posisjoner(t)); if (au < min.au) min = { au, ms: t }; if (au > maks.au) maks = { au, ms: t }; }
+  return { min, maks };
+}
+
 /* Hendelser i ett år, sortert på tid. fokus: planeten hendelsen gjelder */
 export function hendelser(aar) {
   const fra = tid(Date.UTC(aar, 0, 1)), slutt = Date.UTC(aar + 1, 0, 1), ut = [];
@@ -69,7 +78,7 @@ export function hendelser(aar) {
   for (let a = A.SearchPlanetApsis(A.Body.Earth, fra); a.time.date.getTime() < slutt; a = A.NextPlanetApsis(A.Body.Earth, a))
     legg(a.time, a.kind === 0 ? "Jorda nærmest Sola" : "Jorda lengst fra Sola", "bane", "jorda");
   for (const p of PLANETER) {
-    if (p.id === "jorda") continue;
+    if (p.id === "jorda" || p.dverg) continue;
     if (p.id === "merkur" || p.id === "venus") {
       for (let t = fra; ;) { const e = A.SearchMaxElongation(A.Body[p.ast], t); if (e.time.date.getTime() >= slutt) break;
         legg(e.time, `${p.navn} lengst fra Sola på ${e.visibility === "morning" ? "morgenhimmelen" : "kveldshimmelen"} (${Math.round(e.elongation)}°)`, "synlig", p.id); t = e.time.AddDays(10); }

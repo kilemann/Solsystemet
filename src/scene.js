@@ -149,10 +149,16 @@ export function lagScene(canvas, vedLastet) {
     b.l.geometry.setAttribute("position", new T.BufferAttribute(punkter, 3));
   }
 
+  /* Målelinje mellom to kloder */
+  const lg = new T.BufferGeometry(), lp = new T.BufferAttribute(new Float32Array(6), 3); lg.setAttribute("position", lp);
+  const linje = new T.LineLoop(lg, mat({ vertexShader: DYBDE_V + "void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}", fragmentShader: DYBDE_F + "void main(){\n#include <logdepthbuf_fragment>\ngl_FragColor=vec4(1.,.72,.3,.95);\n#include <colorspace_fragment>\n}", transparent: true, depthWrite: false }));
+  linje.frustumCulled = false; linje.visible = false; scene.add(linje);
+  let ender = null;
+
   const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4(), v3 = new T.Vector3();
   let S = 1, B = 1, H = 1;
   return {
-    baner, settBane, kam, settRom(farge) { gl.setClearColor(farge, 1); },
+    baner, settBane, kam, settLinje(a, b) { ender = a && b ? [a, b] : null; }, settRom(farge) { gl.setClearColor(farge, 1); },
     størrelse(b, h, oppe, nede) {
       B = b; H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(b, h, false);
       kam.aspect = b / h; kam.setViewOffset(b, h, 0, (nede - oppe) / 2, b, h); kam.updateProjectionMatrix();
@@ -173,6 +179,8 @@ export function lagScene(canvas, vedLastet) {
         if (t.glo) { sett(t.glo, Math.max(w.r * 3.4, w.d * .022) * S); }
       }
       for (const id in baner) { const { u } = baner[id]; u.uKam.value.set(...k.pos); u.uS.value = S; }
+      linje.visible = !!ender;
+      if (ender) { ender.forEach((id, i) => lp.setXYZ(i, ...verden[id].p.map((c, j) => (c - k.pos[j]) * S))); lp.needsUpdate = true; }
       gl.render(scene, kam);
     },
     /* skjermposisjon og radius i piksler */

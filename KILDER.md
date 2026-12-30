@@ -9,6 +9,7 @@ Alle bilder er skalert ned og komprimert til WebP. Ellers er de uendret hvis ikk
 | `tex/jupiter.webp` | Askaniy Anpilogov 2018. NASA/JPL-Caltech/SSI/SwRI/MSSS/ASI/INAF/JIRAM/Björn Jónsson, via Celestia | CC BY 3.0 |
 | `tex/saturn.webp` | Askaniy Anpilogov 2019. NASA/JPL-Caltech/Björn Jónsson, via Celestia | CC BY 3.0 |
 | `tex/neptun.webp` | ItzImcool 2026, NASA/JPL, via Celestia | CC BY 4.0 |
+| `tex/pluto.webp` | Kexitt, bearbeidet av Oleg Pluton (Helleformer), via Stellarium | CC BY 4.0 |
 | `tex/maanen.webp` | Ruslan Kabatsayev, fra LROC WAC-data, via Stellarium | CC BY-SA 4.0 |
 | `tex/kallisto.webp` | John van Vliet fra PDS-data, endret av RVS, via Stellarium | CC BY-SA |
 | `lib/stjerner.json` | XHIP (Anderson og Francis 2012), via d3-celestial (Olaf Frohn) | BSD-3-Clause |

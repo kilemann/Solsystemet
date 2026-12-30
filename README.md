@@ -1,8 +1,9 @@
-# Solsystemet v0.5.0
+# Solsystemet v0.6.0
 Planetene i 3D på valgt dato. Følg dem gjennom året, og fly fritt mellom dem: https://kilemann.github.io/Solsystemet/
 
 - **Oversikt:** riktig retning til alle klodene, men sammenklemte avstander og forstørrede kloder
 - **Ekte skala:** alle størrelser og avstander i riktig forhold
+- **Avstand:** mål mellom to kloder, og se når de er nærmest hverandre i året
 - **Fly fritt:** to styrespaker og fartsglider på mobil, WASD og mus på PC
 - **Lås på planet:** hold en klode midt i bildet og fly rundt den med én spak
 - **Himmelen i kveld:** hvilke planeter du kan se, når og i hvilken retning
@@ -29,6 +30,7 @@ Bilder og lisenser: se [KILDER.md](KILDER.md).
 `npm test` (Node 22, ingen avhengigheter). Posisjonene sjekkes mot NASA JPL DE421.
 
 ## Versjoner
+- 0.6.0 – Pluto, og avstand mellom to valgte kloder med linje, lystid og når de er nærmest og lengst fra hverandre i året.
 - 0.5.0 – Kalender og klokkeslett, hopp ett døgn eller én måned, avspilling baklengs, faste vinkler, ren skjerm med bilde, og fem skins som i Himmelur.
 - 0.4.0 – Fri flyging: lås på en planet og fly rundt den med én spak. Mykere spaker med finstyring, og sikte midt i bildet.
 - 0.3.0 – Himmelen i kveld: hvilke planeter som er synlige, når, hvor høyt og i hvilken retning, med himmelpanorama.

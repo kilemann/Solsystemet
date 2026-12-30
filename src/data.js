@@ -14,6 +14,7 @@ export const KROPPER = [
   { id: "saturn",  navn: "Saturn",  ast: "Saturn",  r: 60268,  tegn: "#e6d29a", tex: "saturn", lys: .95, omlop: 10747,  dogn: .444, temp: -140, flat: .098, ring: true, atm: [.95, .85, .6, .2] },
   { id: "uranus",  navn: "Uranus",  ast: "Uranus",  r: 25559,  tegn: "#8fd3d8", tex: "uranus",  omlop: 30589,  dogn: .718, temp: -195, flat: .0229, atm: [.6, .9, .95, .4] },
   { id: "neptun",  navn: "Neptun",  ast: "Neptune", r: 24764,  tegn: "#6f8ff0", tex: "neptun",  omlop: 59800,  dogn: .671, temp: -200, flat: .0171, atm: [.45, .6, 1, .4] },
+  { id: "pluto",   navn: "Pluto",   ast: "Pluto",   r: 1188,   tegn: "#cdb79c", tex: "pluto",   omlop: 90560,  dogn: 6.3875, temp: -225, dverg: true },
   /* Måner. oA og oQ: avstand i oversikten = oA * d^oQ (d i AU) */
   { id: "maanen",    navn: "Månen",    ast: "Moon", mor: "jorda",   r: 1737.4, tegn: "#c9ccd1", tex: "maanen", lys: 1,    omlop: 27.32, dogn: 29.53, temp: -20, stor: .1, ytre: .76 },
   { id: "io",        navn: "Io",       jm: "io",       mor: "jupiter", r: 1821.5, tegn: "#e9d36b", tex: "io",        omlop: 1.769,  stor: .15, ytre: 2.6 },

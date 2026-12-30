@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as A from "../lib/astronomy.js";
-import { posisjoner, tilScene, akser, hendelser, bane, raDek } from "../src/astro.js";
+import { posisjoner, tilScene, akser, hendelser, bane, raDek, avstandMellom, ytterpunkt } from "../src/astro.js";
 import { KROPPER, PAA_ID, PLANETER } from "../src/data.js";
 import { avstandLov, plasser, radius, ekteRadius } from "../src/skala.js";
 
@@ -45,3 +45,8 @@ test("Hendelser i 2026: kjente datoer", () => {
   assert.deepEqual(dag(/Total solform/), ["2026-08-12"]); assert.deepEqual(dag(/Jupiter i/), ["2026-01-10"]); assert.deepEqual(dag(/^Total måne/), ["2026-03-03"]);
   assert.deepEqual(dag(/Mars i/), []); assert.ok(h.every((x, i) => !i || x.ms >= h[i - 1].ms));
 });
+test("Avstand: Jorda og Mars nærmest rundt 20. februar 2027 på 0,678 AU, og måner regnes fra Sola", () => {
+  const y = ytterpunkt("jorda", "mars", 2027); assert.ok(Math.abs(y.min.au - .678) < .001, String(y.min.au)); assert.match(new Date(y.min.ms).toISOString(), /^2027-02-(19|20)/);
+  const p = posisjoner(Date.UTC(2026, 11, 30)); assert.ok(Math.abs(avstandMellom("jorda", "maanen", p) - len(p.maanen)) < 1e-12); assert.ok(Math.abs(avstandMellom("mars", "sola", p) - len(p.mars)) < 1e-12);
+});
+test("Pluto gir ingen hendelser, men har plass og bane", () => { assert.ok(hendelser(2026).every(h => h.fokus !== "pluto")); assert.ok(len(posisjoner(Date.UTC(2026, 11, 30)).pluto) > 35); });
