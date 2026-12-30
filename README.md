@@ -1,4 +1,4 @@
-# Solsystemet v0.6.0
+# Solsystemet v0.7.0
 Planetene i 3D på valgt dato. Følg dem gjennom året, og fly fritt mellom dem: https://kilemann.github.io/Solsystemet/
 
 - **Oversikt:** riktig retning til alle klodene, men sammenklemte avstander og forstørrede kloder
@@ -6,8 +6,9 @@ Planetene i 3D på valgt dato. Følg dem gjennom året, og fly fritt mellom dem:
 - **Avstand:** mål mellom to kloder, og se når de er nærmest hverandre i året
 - **Fly fritt:** to styrespaker og fartsglider på mobil, WASD og mus på PC
 - **Lås på planet:** hold en klode midt i bildet og fly rundt den med én spak
-- **Himmelen i kveld:** hvilke planeter du kan se, når og i hvilken retning
-- Virker uten nett etter første besøk, og kan installeres som app
+- **Himmelen i kveld:** hvilke planeter du kan se, når og i hvilken retning, med skydekke, nordlysvarsel og kameramodus
+- **Voyager 1 og 2:** hele reisen fra 1977
+- Virker uten nett etter første besøk (varslene trenger nett), og kan installeres som app
 
 ## Oppbygning
 Vanlig JavaScript uten byggesteg. Må åpnes via en nettserver (`npx serve`), ikke direkte som fil.
@@ -20,6 +21,9 @@ Vanlig JavaScript uten byggesteg. Må åpnes via en nettserver (`npx serve`), ik
 | `src/kamera.js` | Bane rundt en klode, flyturer og fri flyging |
 | `src/scene.js` | Tegning (Three.js og shadere) |
 | `src/kveld.js`, `src/kveldvindu.js` | Himmelen i kveld: beregning og visning |
+| `src/varsel.js`, `src/magnetfelt.js` | Skydekke, Kp og magnetisk bredde |
+| `src/kamerahimmel.js`, `src/projeksjon.js` | Kameramodus |
+| `src/sonder.js` | Voyager 1 og 2 |
 | `src/kalender.js`, `src/skins.js` | Datovelger og skins |
 | `src/main.js` | Grensesnitt og hovedløkke |
 | `lib/` | Pakkede biblioteker, bygget med `tools/bygg-lib.mjs` |
@@ -30,6 +34,7 @@ Bilder og lisenser: se [KILDER.md](KILDER.md).
 `npm test` (Node 22, ingen avhengigheter). Posisjonene sjekkes mot NASA JPL DE421.
 
 ## Versjoner
+- 0.7.0 – Voyager 1 og 2 med hele reisen, skydekke og nordlysvarsel i «I kveld», kameramodus som viser hvor planetene står, og egen knapp for Månen.
 - 0.6.0 – Pluto, og avstand mellom to valgte kloder med linje, lystid og når de er nærmest og lengst fra hverandre i året.
 - 0.5.0 – Kalender og klokkeslett, hopp ett døgn eller én måned, avspilling baklengs, faste vinkler, ren skjerm med bilde, og fem skins som i Himmelur.
 - 0.4.0 – Fri flyging: lås på en planet og fly rundt den med én spak. Mykere spaker med finstyring, og sikte midt i bildet.

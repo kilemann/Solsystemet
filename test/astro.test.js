@@ -35,7 +35,7 @@ test("Skala: retningen er alltid den samme, Jorda står omtrent stille, og ekte 
 });
 test("Oversikt: ingen kloder overlapper hverandre", () => {
   for (let i = 0; i < 400; i++) { const p = posisjoner(Date.UTC(1950, 0, 1) + i * 91.3 * 864e5), w = {};
-    for (const k of KROPPER) { const q = plasser(p[k.id], avstandLov(k, 0)); w[k.id] = { q: k.mor ? q.map((c, j) => c + w[k.mor].q[j]) : q, r: radius(k, 0) }; }
+    for (const k of KROPPER) { if (k.sonde) continue; const q = plasser(p[k.id], avstandLov(k, 0)); w[k.id] = { q: k.mor ? q.map((c, j) => c + w[k.mor].q[j]) : q, r: radius(k, 0) }; }
     const id = Object.keys(w); for (let a = 0; a < id.length; a++) for (let b = a + 1; b < id.length; b++) assert.ok(len(w[id[a]].q.map((c, j) => c - w[id[b]].q[j])) > w[id[a]].r + w[id[b]].r, `${id[a]} og ${id[b]}`); }
 });
 test("Banene går gjennom planeten", () => { const t = Date.UTC(2026, 5, 1); for (const k of PLANETER) { const b = bane(k, t, 64), p = posisjoner(t)[k.id]; assert.ok(len(p.map((c, i) => c - b[32 * 3 + i])) < 1e-6 * len(p)); } });

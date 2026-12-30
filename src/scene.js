@@ -94,6 +94,11 @@ void main(){
   float bak=fract(uFase-vT); gl_FragColor=vec4(uFarge,uAlfa*(.28+.72*pow(1.-bak,2.2)));
   #include <colorspace_fragment>
 }`;
+const SPOR_F = DYBDE_F + `uniform vec3 uFarge; uniform float uAlfa, uFase; varying float vT; void main(){
+  #include <logdepthbuf_fragment>
+  gl_FragColor=vec4(uFarge,uAlfa*(vT<=uFase?.8:.13));
+  #include <colorspace_fragment>
+}`;
 const STJERNE_V = `attribute vec2 mb; uniform float uPx; varying vec3 vF; varying float vA;
 void main(){ vec4 p=projectionMatrix*viewMatrix*vec4(position*100.,1.); gl_Position=p.xyww;
   float s=2.9*pow(10.,-.105*mb.x); gl_PointSize=max(1.3,s*1.15)*uPx; vA=clamp(1.15-.15*mb.x,.22,1.);
@@ -108,10 +113,30 @@ const GLO_V = DYBDE_V + `varying vec2 vUv; void main(){ vUv=uv; vec4 m=viewMatri
   #include <logdepthbuf_vertex>
 }`;
 
+/* Romsonde: enkel modell av Voyager. 1 enhet er ca. 6,5 m, og y peker mot Jorda */
+const SONDE_V = DYBDE_V + `varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);
+  #include <logdepthbuf_vertex>
+}`;
+const SONDE_F = DYBDE_F + `uniform vec3 uFarge, uSol; varying vec3 vN; void main(){
+  #include <logdepthbuf_fragment>
+  vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.); gl_FragColor=vec4(uFarge*(.2+.95*max(dot(n,uSol),0.)),1.);
+  #include <colorspace_fragment>
+}`;
+function sondedeler(sol) {
+  const ut = [], legg = (g, farge) => { const x = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uSol: sol, uFarge: { value: new T.Color(farge) } }, vertexShader: SONDE_V, fragmentShader: SONDE_F, side: T.DoubleSide })); x.scaleF = 1; ut.push(x); };
+  const bom = (a, b, r, farge) => { const d = new T.Vector3(...b).sub(new T.Vector3(...a)), L = d.length(), g = new T.CylinderGeometry(r, r, L, 6); g.translate(0, L / 2, 0); const x = Math.acos(d.y / L), y = Math.atan2(d.x, d.z); g.rotateX(x); g.rotateY(y); g.translate(...a); legg(g, farge); };
+  legg(new T.LatheGeometry(Array.from({ length: 13 }, (_, i) => new T.Vector2(i / 12 * .28, .06 + (i / 12) ** 2 * .09)), 40), "#e9e6df");
+  legg(new T.CylinderGeometry(.14, .14, .075, 10), "#8d8574"); bom([0, .06, 0], [0, .24, 0], .008, "#b9b4a8"); bom([0, .225, 0], [0, .245, 0], .04, "#d8d4ca");
+  bom([.13, 0, 0], [.5, .02, 0], .012, "#9a9484"); const plate = new T.BoxGeometry(.1, .13, .1); plate.translate(.53, .03, 0); legg(plate, "#c9b071");
+  bom([-.13, 0, 0], [-.3, -.03, 0], .012, "#9a9484"); for (const x of [-.3, -.4, -.5]) bom([x, -.03, 0], [x - .085, -.045, 0], .032, "#4e4a45");
+  bom([0, -.02, .13], [.35, -.35, 1.75], .005, "#cfcabd"); bom([0, -.03, -.13], [1, -.45, -1.05], .003, "#cfcabd"); bom([0, -.03, -.13], [-1, -.45, -1.05], .003, "#cfcabd");
+  return ut;
+}
+
 export function lagScene(canvas, vedLastet) {
   const gl = new T.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: "high-performance" });
   gl.setClearColor(0x04060a, 1);
-  const scene = new T.Scene(), kam = new T.PerspectiveCamera(45, 1, .02, 1e10); kam.rotation.order = "YXZ";
+  const scene = new T.Scene(), kam = new T.PerspectiveCamera(45, 1, .02, 1e16); kam.rotation.order = "YXZ";
   const laster = new T.TextureLoader(), tom = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); tom.needsUpdate = true;
   const kule = new T.SphereGeometry(1, 96, 64), ting = {}, baner = {};
   const hent = (navn, cb) => laster.load(`tex/${navn}.webp`, t => { t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); cb(t); vedLastet(); });
@@ -121,6 +146,7 @@ export function lagScene(canvas, vedLastet) {
     const u = { uSol: { value: new T.Vector3(1, 0, 0) }, uNord: { value: new T.Vector3(0, 1, 0) }, uFlat: { value: k.flat || 0 }, uAtm: { value: k.atm ? { x: k.atm[0], y: k.atm[1], z: k.atm[2], w: k.atm[3] } : { x: 0, y: 0, z: 0, w: 0 } },
       uKart: { value: tom }, uNatt: { value: tom }, uHarKart: { value: 0 }, uHarNatt: { value: 0 }, uGrunn: { value: new T.Color(k.tegn) }, uRing: { value: k.ring ? 1 : 0 }, uSkyer: { value: k.id === "jorda" ? 1 : 0 }, uLys: { value: k.lys || 1.3 } };
     const t = ting[k.id] = { k, u, m: new T.Mesh(kule, mat({ uniforms: u, vertexShader: KULE_V, fragmentShader: k.id === "sola" ? SOL_F : KULE_F })), deler: [] };
+    if (k.sonde) { t.m.material.visible = false; t.deler.push(...sondedeler(u.uSol)); }
     t.m.matrixAutoUpdate = false; t.m.frustumCulled = false; scene.add(t.m);
     if (k.tex) hent(k.tex, x => { u.uKart.value = x; u.uHarKart.value = 1; });
     if (k.natt) hent(k.natt, x => { u.uNatt.value = x; u.uHarNatt.value = 1; });
@@ -149,6 +175,14 @@ export function lagScene(canvas, vedLastet) {
     b.l.geometry.setAttribute("position", new T.BufferAttribute(punkter, 3));
   }
 
+  /* Sporet til en romsonde: det tilbakelagte er tydelig, resten er svakt. nr er tida i døgn */
+  const spor = {};
+  function settSpor(id, punkter, døgn) {
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(punkter, 3)); g.setAttribute("nr", new T.BufferAttribute(døgn, 1));
+    const u = { uKam: { value: new T.Vector3() }, uMidt: { value: new T.Vector3() }, uS: { value: 1 }, uA: { value: 1 }, uQ: { value: 1 }, uN: { value: 1 }, uFarge: { value: new T.Color(ting[id].k.tegn) }, uAlfa: { value: .8 }, uFase: { value: 0 } };
+    const l = new T.Line(g, mat({ uniforms: u, vertexShader: BANE_V, fragmentShader: SPOR_F, transparent: true, depthWrite: false })); l.frustumCulled = false; l.renderOrder = -1; scene.add(l); spor[id] = { u, l };
+  }
+
   /* Målelinje mellom to kloder */
   const lg = new T.BufferGeometry(), lp = new T.BufferAttribute(new Float32Array(6), 3); lg.setAttribute("position", lp);
   const linje = new T.LineLoop(lg, mat({ vertexShader: DYBDE_V + "void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}", fragmentShader: DYBDE_F + "void main(){\n#include <logdepthbuf_fragment>\ngl_FragColor=vec4(1.,.72,.3,.95);\n#include <colorspace_fragment>\n}", transparent: true, depthWrite: false }));
@@ -158,7 +192,7 @@ export function lagScene(canvas, vedLastet) {
   const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4(), v3 = new T.Vector3();
   let S = 1, B = 1, H = 1;
   return {
-    baner, settBane, kam, settLinje(a, b) { ender = a && b ? [a, b] : null; }, settRom(farge) { gl.setClearColor(farge, 1); },
+    baner, settBane, spor, settSpor, kam, settLinje(a, b) { ender = a && b ? [a, b] : null; }, settRom(farge) { gl.setClearColor(farge, 1); },
     størrelse(b, h, oppe, nede) {
       B = b; H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(b, h, false);
       kam.aspect = b / h; kam.setViewOffset(b, h, 0, (nede - oppe) / 2, b, h); kam.updateProjectionMatrix();
@@ -167,11 +201,11 @@ export function lagScene(canvas, vedLastet) {
     tegn(k, verden, akser) {
       let nær = Infinity;
       for (const id in verden) { const w = verden[id]; nær = Math.min(nær, Math.hypot(w.p[0] - k.pos[0], w.p[1] - k.pos[1], w.p[2] - k.pos[2]) - w.r); }
-      S = 10 / Math.max(nær, 1e-9);
+      S = 10 / Math.max(nær, 1e-13);
       kam.rotation.set(k.pitch, k.yaw, 0); kam.updateMatrixWorld();
       for (const id in ting) {
         const t = ting[id], w = verden[id], p = w.p.map((c, i) => (c - k.pos[i]) * S), a = akser[id];
-        w.d = Math.hypot(...p) / S; t.m.visible = !w.skjul;
+        w.d = Math.hypot(...p) / S; t.m.visible = !w.skjul; if (t.k.sonde) for (const d of t.deler) d.visible = !w.skjul && w.d < w.r * 3000;
         const L = Math.hypot(...w.p) || 1; t.u.uSol.value.set(-w.p[0] / L, -w.p[1] / L, -w.p[2] / L);
         Y.set(...a.nord); X.set(...a.null); Z.crossVectors(X, Y); t.u.uNord.value.copy(Y);
         const sett = (m, r) => { M.makeBasis(v3.copy(X).multiplyScalar(r).clone(), v3.copy(Y).multiplyScalar(r).clone(), v3.copy(Z).multiplyScalar(r).clone()); M.setPosition(p[0], p[1], p[2]); m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; };
@@ -179,6 +213,7 @@ export function lagScene(canvas, vedLastet) {
         if (t.glo) { sett(t.glo, Math.max(w.r * 3.4, w.d * .022) * S); }
       }
       for (const id in baner) { const { u } = baner[id]; u.uKam.value.set(...k.pos); u.uS.value = S; }
+      for (const id in spor) { const { u } = spor[id]; u.uKam.value.set(...k.pos); u.uS.value = S; }
       linje.visible = !!ender;
       if (ender) { ender.forEach((id, i) => lp.setXYZ(i, ...verden[id].p.map((c, j) => (c - k.pos[j]) * S))); lp.needsUpdate = true; }
       gl.render(scene, kam);

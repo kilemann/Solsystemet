@@ -16,4 +16,8 @@ Alle bilder er skalert ned og komprimert til WebP. Ellers er de uendret hvis ikk
 | `lib/three.js` | Three.js 0.188.0 | MIT |
 | `lib/astronomy.js` | Astronomy Engine 2.1.19 (Don Cross) | MIT |
 | `fonts/` | B612 og Comic Neue | OFL 1.1 |
+| `src/sonder.js`, `test/voyager-horizons.json` | NASA JPL Horizons, hentet 30. desember 2026 | |
+| `src/magnetfelt.js` | Regnet ut med AACGM-v2 (`aacgmv2`) og IGRF-14 (`ppigrf`) | |
+| Skydekke (hentes av appen) | MET Norway, api.met.no | CC BY 4.0 |
+| Kp-varsel (hentes av appen) | NOAA SWPC | Offentlig eie (USA) |
 | `test/jpl-de421.json` | Regnet ut fra NASA JPL DE421 med `jplephem` | |

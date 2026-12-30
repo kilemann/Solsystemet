@@ -1,6 +1,7 @@
 /* Astronomi. Posisjonene kommer fra Astronomy Engine (Don Cross, MIT), kontrollert mot NASA JPL DE421 i test/astro.test.js.
    Scenens akser: x = vårjevndøgn, y = opp fra ekliptikken (nord), z = -y i ekliptikken. */
 import * as A from "../lib/astronomy.js";
+import { sondePos, oppskutt, passeringer } from "./sonder.js";
 import { AU_KM, LYS_KM_S, KROPPER, PLANETER, PAA_ID } from "./data.js";
 
 const EKL = A.Rotation_EQJ_ECL();
@@ -22,6 +23,7 @@ const tid = ms => A.MakeTime(new Date(ms));
 export function posisjoner(ms) {
   const t = tid(ms), ut = { sola: [0, 0, 0] };
   for (const p of PLANETER) ut[p.id] = tilScene(A.HelioVector(A.Body[p.ast], t));
+  for (const k of KROPPER) if (k.sonde) { const v = sondePos(k.id, ms); ut[k.id] = v ? tilScene(v) : ut.jorda.slice(); }
   ut.maanen = tilScene(A.GeoMoon(t));
   const j = A.JupiterMoons(t);
   for (const k of KROPPER) if (k.jm) ut[k.id] = tilScene(j[k.jm]);
@@ -40,6 +42,11 @@ export function bane(k, ms, n) {
 /* Akseretning og rotasjon etter IAU: { nord, null } der null peker ut gjennom nullmeridianen */
 export function akser(k, ms) {
   if (k.jm) return null;
+  if (k.sonde) {                                      // antennen peker mot Jorda
+    const p = sondePos(k.id, ms); if (!p) return { nord: [0, 1, 0], null: [1, 0, 0] };
+    const j = tilScene(A.HelioVector(A.Body.Earth, tid(ms))), v = tilScene(p), d = j.map((c, i) => c - v[i]), L = Math.hypot(...d) || 1, n = d.map(c => c / L), h = Math.hypot(n[2], n[0]) || 1;
+    return { nord: n, null: [n[2] / h, 0, -n[0] / h] };
+  }
   if (k.id === "jorda") {                             // nøyaktigere enn IAU-vinkelen: stjernetid i Greenwich, dreid til J2000
     const t = tid(ms), g = A.SiderealTime(t) * Math.PI / 12, r = A.Rotation_EQD_EQJ(t), v = (x, y, z) => tilScene(A.RotateVector(r, new A.Vector(x, y, z, t)));
     return { nord: v(0, 0, 1), null: v(Math.cos(g), Math.sin(g), 0) };
@@ -55,7 +62,8 @@ export function fakta(k, ms, pos) {
   const hel = k.mor ? pos[k.mor].map((c, i) => c + pos[k.id][i]) : pos[k.id];
   f.sol = len(hel); f.jord = len(hel.map((c, i) => c - pos.jorda[i])); f.mor = k.mor ? len(pos[k.id]) : null;
   f.lysMin = f.jord * AU_KM / LYS_KM_S / 60;
-  if (!k.mor && k.id !== "sola") { const v = A.HelioState(A.Body[k.ast], tid(ms)); f.fart = Math.hypot(v.vx, v.vy, v.vz) * AU_KM / 86400; }
+  if (k.sonde) { const a = sondePos(k.id, ms - DAG / 2), b = sondePos(k.id, ms + DAG / 2); f.fart = a && b ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * AU_KM / 86400 : null; }
+  else if (!k.mor && k.id !== "sola") { const v = A.HelioState(A.Body[k.ast], tid(ms)); f.fart = Math.hypot(v.vx, v.vy, v.vz) * AU_KM / 86400; }
   return f;
 }
 
@@ -86,6 +94,10 @@ export function hendelser(aar) {
       for (let t = fra; ;) { const o = A.SearchRelativeLongitude(A.Body[p.ast], 0, t); if (o.date.getTime() >= slutt) break;
         legg(o, `${p.navn} i opposisjon (Jorda mellom Sola og ${p.navn})`, "synlig", p.id); t = o.AddDays(30); }
     }
+  }
+  for (const k of KROPPER) if (k.sonde) {
+    const l = (ms, tekst, fokus) => { if (new Date(ms).getUTCFullYear() === aar) ut.push({ ms, tekst, type: "form", fokus }); };
+    l(oppskutt(k.id), `${k.navn} skytes opp`, "jorda"); for (const [pl, t] of passeringer(k.id)) l(t, `${k.navn} passerer ${PAA_ID[pl].navn}`, pl);
   }
   const sol = { partial: "Delvis", annular: "Ringformet", total: "Total" }, mn = { penumbral: "Halvskygge-", partial: "Delvis ", total: "Total " };
   for (let e = A.SearchGlobalSolarEclipse(fra); e.peak.date.getTime() < slutt; e = A.NextGlobalSolarEclipse(e.peak)) legg(e.peak, `${sol[e.kind]} solformørkelse et sted på Jorda`, "form", "maanen");

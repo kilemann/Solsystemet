@@ -15,6 +15,9 @@ export const KROPPER = [
   { id: "uranus",  navn: "Uranus",  ast: "Uranus",  r: 25559,  tegn: "#8fd3d8", tex: "uranus",  omlop: 30589,  dogn: .718, temp: -195, flat: .0229, atm: [.6, .9, .95, .4] },
   { id: "neptun",  navn: "Neptun",  ast: "Neptune", r: 24764,  tegn: "#6f8ff0", tex: "neptun",  omlop: 59800,  dogn: .671, temp: -200, flat: .0171, atm: [.45, .6, 1, .4] },
   { id: "pluto",   navn: "Pluto",   ast: "Pluto",   r: 1188,   tegn: "#cdb79c", tex: "pluto",   omlop: 90560,  dogn: 6.3875, temp: -225, dverg: true },
+  /* Romsonder. r er halve lengden på instrumentbommene, ca. 6,5 m */
+  { id: "voyager1", navn: "Voyager 1", sonde: true, r: .0065, tegn: "#ffd08a", stor: .4 },
+  { id: "voyager2", navn: "Voyager 2", sonde: true, r: .0065, tegn: "#9fe3c4", stor: .4 },
   /* Måner. oA og oQ: avstand i oversikten = oA * d^oQ (d i AU) */
   { id: "maanen",    navn: "Månen",    ast: "Moon", mor: "jorda",   r: 1737.4, tegn: "#c9ccd1", tex: "maanen", lys: 1,    omlop: 27.32, dogn: 29.53, temp: -20, stor: .1, ytre: .76 },
   { id: "io",        navn: "Io",       jm: "io",       mor: "jupiter", r: 1821.5, tegn: "#e9d36b", tex: "io",        omlop: 1.769,  stor: .15, ytre: 2.6 },
@@ -23,6 +26,6 @@ export const KROPPER = [
   { id: "kallisto",  navn: "Kallisto", jm: "callisto", mor: "jupiter", r: 2410.3, tegn: "#95897b", tex: "kallisto",  omlop: 16.689, stor: .19, ytre: 5.4 },
 ];
 export const PAA_ID = Object.fromEntries(KROPPER.map(k => [k.id, k]));
-export const PLANETER = KROPPER.filter(k => !k.mor && k.id !== "sola");
+export const PLANETER = KROPPER.filter(k => !k.mor && !k.sonde && k.id !== "sola");
 /* Midlere avstand for månene, brukt til oversikten */
 export const MAANE_AU = { maanen: 384400 / AU_KM, io: 421800 / AU_KM, europa: 671100 / AU_KM, ganymedes: 1070400 / AU_KM, kallisto: 1882700 / AU_KM };

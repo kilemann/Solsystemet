@@ -20,7 +20,7 @@ export function krav(id, mag) {
   if (mag > 4.5) return { sol: -13, min: 10 };
   return { sol: mag < -2 ? -4 : mag < 0 ? -6 : mag < 1.5 ? -8 : -10, min: 5 };
 }
-export const hjelpemiddel = mag => mag < 4.5 ? "Synlig uten kikkert" : mag < 6.5 ? "Trenger kikkert" : "Trenger teleskop";
+export const hjelpemiddel = mag => mag < 4.5 ? "Uten kikkert" : mag < 6.5 ? "Med kikkert" : "Med teleskop";
 
 /* Midnatt i natta som gjelder: er det mørkt før kl. 12, er det natta som pågår, ellers kommende kveld */
 export function midnatt(ms, sted) {
@@ -31,7 +31,8 @@ export function kveldshimmel(ms, sted) {
   const m = midnatt(ms, sted), tider = [], sol = [];
   for (let t = m - MIDDAG; t <= m + MIDDAG; t += STEG) { tider.push(t); sol.push(horisont("sola", t, sted).hoyde); }
   const nede = sol.map((h, i) => h < -.83 ? i : -1).filter(i => i >= 0), lavest = Math.min(...sol);
-  const ut = { midnatt: m, fra: nede.length ? tider[nede[0]] : null, til: nede.length ? tider[nede.at(-1)] : null, lavest, kloder: [] };
+  const mørk = sol.map((h, i) => h < -10 ? i : -1).filter(i => i >= 0);
+  const ut = { mørkFra: mørk.length ? tider[mørk[0]] : null, mørkTil: mørk.length ? tider[mørk.at(-1)] : null, midnatt: m, fra: nede.length ? tider[nede[0]] : null, til: nede.length ? tider[nede.at(-1)] : null, lavest, kloder: [] };
   for (const id of HIMMEL) {
     const lys = A.Illumination(A.Body[PAA_ID[id].ast], A.MakeTime(new Date(m))), k = krav(id, lys.mag);
     let beste = null, høyest = -90, vindu = [], nå = null;
