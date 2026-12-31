@@ -385,7 +385,7 @@ function layout() {
   oppe = smal ? t.bottom : 56; nede = H - b.top;
   const fly = kam.modus === "fly", bunnen = nede;
   document.body.style.setProperty("--nede", bunnen + "px"); document.body.style.setProperty("--verk", (smal ? t.bottom : 56) + "px"); document.body.style.setProperty("--oppe", $("topp").getBoundingClientRect().bottom + "px");
-  if (fly) { oppe = $("lesning").getBoundingClientRect().bottom; if (H > 500) nede = H - $("las").getBoundingClientRect().top; }   // planeten midt mellom avlesning og knapp
+  if (fly) { oppe = $("lesning").getBoundingClientRect().bottom; const topp = id => H - $(id).getBoundingClientRect().top; nede = H <= 500 ? topp("gassboks") : B < 760 ? topp("stikkeV") : topp("las"); }   // planeten midt mellom avlesning og knapp
   document.body.style.setProperty("--sikt", H / 2 - (nede - oppe) / 2 + "px");
   if (ren) oppe = nede = 0;
   scene.størrelse(B, H, oppe, nede); tegnPåNytt = true;

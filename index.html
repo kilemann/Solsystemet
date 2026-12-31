@@ -20,7 +20,7 @@ try{var k=localStorage.getItem("solsystemet.skin");if(!/^(dark|himmel|light|soln
 <div id="merker" aria-hidden="true"></div>
 
 <header id="topp">
-  <div class="merke"><h1>Solsystemet</h1><span class="ver">v0.7.1</span><button class="infoknapp" id="infoknapp" aria-label="Om appen og hjelp">i</button><button class="infoknapp" id="skinknapp" aria-label="Velg skin" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1" fill="currentColor"/></svg></button><button id="kveldknapp" aria-label="Himmelen i kveld"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A8 8 0 0 1 9.500 5a8 8 0 1 0 9.500 9.500z"/><path d="M17 3v4M15 5h4"/></svg>I kveld</button>
+  <div class="merke"><h1>Solsystemet</h1><span class="ver">v0.7.2</span><button class="infoknapp" id="infoknapp" aria-label="Om appen og hjelp">i</button><button class="infoknapp" id="skinknapp" aria-label="Velg skin" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1" fill="currentColor"/></svg></button><button id="kveldknapp" aria-label="Himmelen i kveld"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A8 8 0 0 1 9.500 5a8 8 0 1 0 9.500 9.500z"/><path d="M17 3v4M15 5h4"/></svg>I kveld</button>
     <div id="skinmeny" role="menu" aria-label="Skin" hidden></div></div>
   <div class="brytere">
     <div class="seg" role="group" aria-label="Skala"><button data-skala="0" aria-pressed="true">Oversikt</button><button data-skala="1" aria-pressed="false">Ekte skala</button></div>
@@ -49,7 +49,8 @@ try{var k=localStorage.getItem("solsystemet.skin");if(!/^(dark|himmel|light|soln
   <div class="spak venstre"><div class="stikke" id="stikkeV" aria-label="Spak: frem, tilbake og sving"><i></i></div><span id="tekstV">Frem · sving</span></div>
   <div class="spak hoyre"><div class="stikke" id="stikkeH" aria-label="Spak: opp, ned og sideveis"><i></i></div><span id="tekstH">Opp/ned · sideveis</span></div>
   <div id="lesning" class="flate"><dl><div><dt>Fart</dt><dd id="fFart"></dd></div><div><dt id="fNærT">Nærmest</dt><dd id="fNær"></dd></div></dl></div>
-  <div id="gassboks"><button id="las" aria-pressed="false" disabled>Sikt på en klode</button><span>Fart</span><input id="gass" type="range" min="0" max="100" value="45" aria-label="Fart"></div>
+  <button id="las" aria-pressed="false" disabled>Sikt på en klode</button>
+  <label id="gassboks" class="flate"><span>Fart</span><input id="gass" type="range" min="0" max="100" value="45"></label>
 </div>
 
 <footer id="bunn">
@@ -114,7 +115,7 @@ try{var k=localStorage.getItem("solsystemet.skin");if(!/^(dark|himmel|light|soln
     <li><b>Pek mot himmelen:</b> ligger under «I kveld». Kameraet viser hvor planetene, månen og de sterkeste stjernene står akkurat nå. Velg en planet, så viser pila hvor du skal snu deg. Bommer det, trykk «Kalibrer».</li>
     <li><b>Voyager:</b> velg en av sondene for å se hvor langt den er kommet. Den sterke linja er reisen til nå, den svake er veien videre. I ekte skala er sonden bare noen meter stor. Oppskyting og planetpasseringer ligger under «Hendelser» for årene 1977 til 1989.</li>
     <li><b>Oversikt og ekte skala:</b> Oversikt viser riktig retning til alle klodene, men avstandene er klemt sammen og klodene er forstørret. I ekte skala er alle størrelser og avstander riktige i forhold til hverandre. Da er planetene så små at du må fly tett på for å se dem.</li>
-    <li><b>Fly fritt:</b> venstre spak går frem og tilbake og svinger. Høyre spak går opp, ned og sideveis. Begge kan brukes samtidig. Dra ellers på skjermen for å se deg rundt. Glideren i midten er fart. Små utslag på spakene gir finstyring. Farten følger avstanden til nærmeste klode, så den synker når du kommer nær.</li>
+    <li><b>Fly fritt:</b> venstre spak går frem og tilbake og svinger. Høyre spak går opp, ned og sideveis. Begge kan brukes samtidig. Dra ellers på skjermen for å se deg rundt. Glideren under spakene er fart. Små utslag på spakene gir finstyring. Farten følger avstanden til nærmeste klode, så den synker når du kommer nær.</li>
     <li><b>Lås på planet:</b> pek siktet mot en klode og trykk «Lås på». Da blir kloden midt i bildet. Høyre spak flyr rundt den, venstre går nærmere eller lenger unna. Du kan også dra og knipe på skjermen. «Slipp» lar deg fly videre fritt.</li>
     <li><b>Tastatur:</b> <kbd>L</kbd> låser og slipper. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> flyr, <kbd>E</kbd> og <kbd>Q</kbd> går opp og ned, musehjulet endrer farten. <kbd>Mellomrom</kbd> starter og stopper tida. <kbd>H</kbd> skjuler og viser knappene.</li>
   </ul>
@@ -140,6 +141,7 @@ try{var k=localStorage.getItem("solsystemet.skin");if(!/^(dark|himmel|light|soln
   <p>Bildene er skalert ned og komprimert. Fullstendig liste ligger i <a href="https://github.com/kilemann/Solsystemet/blob/main/KILDER.md">KILDER.md</a>.</p>
   <h3>Versjoner</h3>
   <div class="vlog">
+    <b>v0.7.2</b><span>Fri flyging: fartsglideren ligger vannrett nederst, og låseknappen står mellom spakene, så midten av skjermen er fri.</span>
     <b>v0.7.1</b><span>Meldingen når 3D mangler er lesbar i alle skins.</span>
     <b>v0.7.0</b><span>Voyager 1 og 2 med hele reisen, skydekke og nordlysvarsel i «I kveld», kameramodus som viser hvor planetene står, og egen knapp for Månen.</span>
     <b>v0.6.0</b><span>Pluto, og avstand mellom to valgte kloder med linje, lystid og når de er nærmest og lengst fra hverandre i året.</span>

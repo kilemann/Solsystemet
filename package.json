@@ -1,6 +1,6 @@
 {
   "name": "solsystemet",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "type": "module",
   "description": "Solsystemet – planetene i 3D gjennom året",

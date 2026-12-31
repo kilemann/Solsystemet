@@ -82,11 +82,13 @@ button:disabled{opacity:.35}
 .spak.venstre{left:max(14px,env(safe-area-inset-left))} .spak.hoyre{right:max(14px,env(safe-area-inset-right))}
 .stikke{position:relative;width:128px;height:128px;border-radius:50%;border:1.5px solid var(--kant);background:var(--flate);pointer-events:auto;touch-action:none;user-select:none}
 .stikke i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--solmork);border:1.5px solid var(--sol)}
-#gassboks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--nede,130px) + 10px);display:grid;justify-items:center;gap:6px;pointer-events:none;font-size:11px;color:var(--lysdempet)}
-#gassboks>*{pointer-events:auto} #las{height:40px;min-width:150px;padding:0 14px;margin-bottom:6px;border:1px solid color-mix(in srgb,var(--sol) 45%,transparent);border-radius:9px;background:var(--solmork);color:var(--sol);font-size:13px;white-space:nowrap}
+/* Fart: smal vannrett glider rett over tidspanelet. Låseknappen står mellom spakene. */
+#gassboks{position:absolute;left:0;right:0;width:min(420px,calc(100% - 330px));margin:0 auto;bottom:calc(var(--nede,130px) + 10px);height:38px;padding:0 12px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;pointer-events:auto;font-size:12px;color:var(--dempet)}
+#las{position:absolute;left:0;right:0;width:170px;margin:0 auto;bottom:calc(var(--nede,130px) + 58px);height:44px;padding:0 8px;pointer-events:auto;line-height:1.25;border:1px solid color-mix(in srgb,var(--sol) 45%,transparent);border-radius:9px;background:var(--solmork);color:var(--sol);font-size:13px}
 #las:disabled{opacity:1;color:var(--dempet);background:var(--flate);border-color:var(--kant)} #las[aria-pressed=true]{background:var(--sol);color:var(--paasol);border-color:var(--sol)}
 #sikte{position:absolute;left:50%;top:var(--sikt,50%);width:40px;height:40px;margin:-20px;fill:#fff;stroke:#fff;stroke-width:1.5;opacity:.65;filter:drop-shadow(0 0 2px #000)}
-#gass{writing-mode:vertical-lr;direction:rtl;width:44px;height:150px;margin:0;accent-color:var(--sol);touch-action:none}
+#gass{width:100%;height:36px;margin:0;accent-color:var(--sol);touch-action:none}
+@media (max-width:759px) and (min-height:501px){#gassboks{width:auto;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(var(--nede,130px) + 8px)} .spak{bottom:calc(var(--nede,130px) + 54px)} #las{width:min(130px,calc(100% - 296px));height:58px;bottom:calc(var(--nede,130px) + 110px);padding:0 4px;font-size:12.5px}}
 #lesning{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--oppe,100px) + 8px);padding:7px 14px;width:min(330px,calc(100% - 20px))}
 #lesning dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
 body.fly #planeter,body.fly .datorad [data-flytt],body.fly .aar{display:none} body.fly .datorad{grid-template-columns:1fr}
@@ -173,6 +175,6 @@ body.ren #topp,body.ren #bunn,body.ren #verktoy,body.ren #flyhud,body.ren #merke
 @media (max-height:500px){
   #topp{grid-template-columns:1fr auto;align-items:start} .seg{min-width:190px} #kort{width:290px} #kVerdier{grid-template-columns:1fr 1fr 1fr} #kVerdier div{display:block}
   #planeter{display:flex;gap:4px;max-width:none} #planeter button{flex:1 1 auto;padding:0 2px;height:30px;font-size:10.5px} #planeter .prikk,#planeter svg{display:none} #maalkort{width:330px} #tid{max-width:none;display:grid;grid-template-columns:340px 1fr;gap:0 12px;padding-block:4px} .aar{grid-row:span 2;grid-column:2;grid-row:1/3;align-self:center} .spill{margin:0} .spill button{height:32px;font-size:11px} .datorad button{height:28px} #kalender{max-width:340px}
-  .stikke{width:104px;height:104px} #gass{height:90px} #gassboks{left:calc(max(14px,env(safe-area-inset-left)) + 118px);transform:none}
-  #las{position:fixed;left:calc(50% + 172px);top:calc(var(--oppe,50px) + 8px);height:44px;margin:0;min-width:140px}
+  .stikke{width:104px;height:104px} #gassboks{width:min(360px,calc(100% - 290px));height:34px;bottom:calc(var(--nede,130px) + 6px)} #gass{height:32px}
+  #las{left:calc(50% + 172px);right:auto;bottom:auto;margin:0;top:calc(var(--oppe,50px) + 8px);width:150px;height:44px}
 }
